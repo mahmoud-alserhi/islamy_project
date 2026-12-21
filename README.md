@@ -1,16 +1,29 @@
-# islamy
+# Islamy
 
-A new Flutter project.
+A Flutter application project with authentication, a home experience, and localization modules.
 
-## Getting Started
+## Project overview
 
-This project is a starting point for a Flutter application.
+The repository is organized into `auth`, `home`, `localization`, and onboarding features. It uses GetX for state management and includes assets for its visual identity.
 
-A few resources to get you started if this is your first Flutter project:
+## Tech stack
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Flutter · Dart · GetX · HTTP · shared_preferences · flutter_svg
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Explore the code
+
+- [Application entry point](lib/main.dart)
+- [Feature modules](lib/features)
+- [App assets](assets)
+
+## Run locally
+
+Use a Flutter version compatible with the Dart SDK range in [`pubspec.yaml`](pubspec.yaml), then run:
+
+```bash
+flutter pub get
+flutter run
+```
+
+This repository is a source code showcase. The images in `assets/` are in-app assets, not screenshots of the running application.
+
