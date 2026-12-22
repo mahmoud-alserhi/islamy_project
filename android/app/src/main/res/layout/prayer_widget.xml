@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_container"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/prayer_widget_background"
+    android:orientation="vertical"
+    android:padding="14dp">
+    <TextView android:id="@+id/widget_location" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:gravity="right" android:text="مواقيت الصلاة"
+        android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" />
+    <TextView android:id="@+id/prayer_0" style="@style/PrayerWidgetText" />
+    <TextView android:id="@+id/prayer_1" style="@style/PrayerWidgetText" />
+    <TextView android:id="@+id/prayer_2" style="@style/PrayerWidgetText" />
+    <TextView android:id="@+id/prayer_3" style="@style/PrayerWidgetText" />
+    <TextView android:id="@+id/prayer_4" style="@style/PrayerWidgetText" />
+    <TextView android:id="@+id/prayer_5" style="@style/PrayerWidgetText" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingTop="8dp">
+        <TextView android:id="@+id/widget_battery" style="@style/PrayerWidgetText"
+            android:layout_width="0dp" android:layout_weight="1" android:gravity="center" />
+        <TextView android:id="@+id/widget_steps" style="@style/PrayerWidgetText"
+            android:layout_width="0dp" android:layout_weight="1" android:gravity="center" />
+        <TextView android:id="@+id/widget_istighfar" style="@style/PrayerWidgetText"
+            android:layout_width="0dp" android:layout_weight="1" android:gravity="center" />
+    </LinearLayout>
+</LinearLayout>

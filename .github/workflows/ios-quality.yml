@@ -1,0 +1,51 @@
+name: iOS quality
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.0'
+          cache: true
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Analyze Dart
+        run: flutter analyze
+      - name: Verify offline Mushaf pages
+        run: python3 tool/verify_kfgqpc_mushaf.py
+      - name: Verify iOS app icons
+        run: python3 tool/verify_ios_icons.py
+      - name: Verify iOS native resources
+        run: python3 tool/verify_ios_native_resources.py
+      - name: Test Flutter
+        run: flutter test
+      - name: Build iOS simulator and widget
+        run: flutter build ios --simulator --debug --no-codesign
+      - name: Verify built iOS app resources
+        run: |
+          app="build/ios/iphonesimulator/Runner.app"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          test -f "$app/adhan_cc0.caf"
+          test -f "$app/PlugIns/PrayerWidget.appex/PrivacyInfo.xcprivacy"
+          plutil -lint "$app/PrivacyInfo.xcprivacy"
+          plutil -lint "$app/PlugIns/PrayerWidget.appex/PrivacyInfo.xcprivacy"
+      - name: Launch on iPhone simulator
+        timeout-minutes: 15
+        run: bash tool/ios_simulator_smoke.sh
+      - name: Preserve iPhone simulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-launch
+          path: build/ios/smoke/
+          if-no-files-found: ignore
+      - name: Build unsigned iOS release
+        run: flutter build ios --release --no-codesign

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -10,24 +11,34 @@ import 'package:islamy/features/localization/presentation/controllers/localize_c
 import 'core/di/dependency_injection.dart';
 import 'core/routes/app_pages.dart';
 import 'core/themes/app_theme.dart';
+import 'core/prayer/prayer_service.dart';
+import 'core/prayer/prayer_alert_settings.dart';
+import 'core/analytics/product_analytics.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await SharedPrefController().initSharedPref();
+  await ProductAnalytics.instance.initialize();
+  ProductAnalytics.instance.track(ProductEvent.appOpened);
   await GetStorage.init();
   await DependencyInjection.init();
+  await prayerAlertSettings.load();
+  unawaited(() async {
+    await prayerService.initialize();
+  }());
   // Generate icons class (run this once when you add new icons)
   // await generateIconsClass();
 
-  runApp(MyApp());
+  runApp(Islamy());
 }
 
-class MyApp extends StatelessWidget {
-  MyApp({super.key});
+class Islamy extends StatelessWidget {
+  Islamy({super.key});
 
-  LocalizeController localizeController =
-      Get.put<LocalizeController>(LocalizeController());
+  final LocalizeController localizeController = Get.put<LocalizeController>(
+    LocalizeController(),
+  );
 
   @override
   Widget build(BuildContext context) {

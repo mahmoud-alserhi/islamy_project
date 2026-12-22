@@ -16,17 +16,31 @@ dependencies:
 #  flutter_native_splash: ^2.4.6
   # BASE
   flutter_screenutil: ^5.9.3
-  http: ^1.1.0
-  intl: ^0.19.0
-  device_info_plus: ^11.3.3
+  intl: ^0.20.0
   shared_preferences: ^2.5.2
   flutter_svg: ^2.0.5
+  cupertino_icons: ^1.0.9
   
   # STATE MANAGEMENT
   get: ^4.6.6
   get_storage: ^2.1.1
  
-  equatable: ^2.0.5
+
+  flutter_qiblah: ^3.1.0+1
+  hijri: ^3.0.1
+  geolocator: ^14.0.2
+  adhan_dart: ^2.0.1
+  home_widget: ^0.10.0
+  flutter_local_notifications: ^22.3.3
+  timezone: ^0.11.2
+
+dependency_overrides:
+  home_widget:
+    path: third_party/home_widget
+  flutter_compass_v2:
+    path: third_party/flutter_compass_v2
+  flutter_qiblah:
+    path: third_party/flutter_qiblah
   
 
 dev_dependencies:
@@ -56,9 +70,19 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
+    - assets/data/quran/chapters/ar/
+    - assets/data/quran/chapters/en/
+    - assets/data/quran/pages/
+    - assets/data/quran/page_images_kfgqpc/
+    - assets/data/quran/opening_pages/
+    - assets/data/tafseer/
+    - assets/data/azkar/
 
   # Uncomment if you need these fonts
   fonts:
+     - family: Amiri
+       fonts:
+         - asset: assets/font/Amiri-Regular.ttf
      - family: Avenir
        fonts:
          - asset: assets/font/AvenirLTStd-Heavy.otf

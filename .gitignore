@@ -32,6 +32,9 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/tmp/
+/test/failures/
+/third_party/legacy_audio/
 
 # Symbolication related
 app.*.symbols

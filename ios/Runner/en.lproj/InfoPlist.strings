@@ -1,0 +1,2 @@
+"NSMotionUsageDescription" = "Walking steps are used only for the optional prayer widget step counter.";
+"NSLocationWhenInUseUsageDescription" = "Location is used to calculate accurate prayer times and Qiblah direction.";

@@ -5,7 +5,6 @@ import 'package:get/get.dart';
 import 'locale_keys.dart';
 
 class LanguageConstants {
-
   static const List<Locale> supportedLocales = [
     Locale('en', 'US'),
     Locale('ar', 'AR'),

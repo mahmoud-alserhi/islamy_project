@@ -1,5 +1,9 @@
 allprojects {
     repositories {
+        // Faster mirrors first (fall back to official repos automatically)
+        maven { url = uri("https://maven.aliyun.com/repository/google") }
+        maven { url = uri("https://maven.aliyun.com/repository/public") }
+        maven { url = uri("${rootProject.projectDir}/local-maven") }
         google()
         mavenCentral()
     }
