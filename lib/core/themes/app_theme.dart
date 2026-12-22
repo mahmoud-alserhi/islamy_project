@@ -61,6 +61,7 @@ class AppTheme {
       surface: ColorResource.white,
       surfaceContainerHighest: ColorResource.background,
       onSurface: ColorResource.black,
+      onSurfaceVariant: ColorResource.mediumGray,
     ),
   );
 
@@ -120,6 +121,7 @@ class AppTheme {
       surface: ColorResource.surfaceDark,
       surfaceContainerHighest: ColorResource.cardBackgroundDark,
       onSurface: ColorResource.white,
+      onSurfaceVariant: ColorResource.mediumGrayDark,
     ),
   );
 }

@@ -69,13 +69,12 @@ class _QuranPageState extends State<QuranPage> {
                       decoration: InputDecoration(
                           hintText: ar ? 'ابحث عن سورة' : 'Search surahs',
                           prefixIcon: const Icon(Icons.search),
-                          filled: true,
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16),
-                              borderSide: BorderSide.none))),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12))),
                   const SizedBox(height: 14),
                   Card(
                       elevation: 0,
+                      margin: EdgeInsets.zero,
                       child: FutureBuilder<SharedPreferences>(
                           future: preferences,
                           builder: (context, prefs) => ListTile(
@@ -405,7 +404,8 @@ class _MushafImagePage extends StatelessWidget {
       );
 
   Widget _image() => Container(
-        color: const Color(0xFFF6F3EA),
+        // Matches the opaque white page scans so no band shows around them.
+        color: Colors.white,
         child: InteractiveViewer(
           minScale: 1,
           maxScale: 4,
