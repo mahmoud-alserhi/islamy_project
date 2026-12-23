@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_qiblah/flutter_qiblah.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
+import 'package:islamy/core/constants/icons/app_icons.dart';
 import 'package:islamy/core/prayer/prayer_service.dart';
 import 'package:islamy/core/themes/color_resource.dart';
 import 'package:islamy/core/analytics/product_analytics.dart';
@@ -90,7 +91,7 @@ class _QiblaScreenState extends State<QiblaScreen> with WidgetsBindingObserver {
           return Center(
               child: SingleChildScrollView(
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.explore_outlined,
+            Icon(AppIcons.qiblah,
                 size: 56, color: Theme.of(context).colorScheme.primary),
             const SizedBox(height: 12),
             Text('$degrees°', style: Theme.of(context).textTheme.headlineLarge),

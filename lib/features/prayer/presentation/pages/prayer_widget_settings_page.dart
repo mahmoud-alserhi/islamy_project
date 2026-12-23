@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:islamy/core/constants/icons/app_icons.dart';
 import 'package:islamy/core/analytics/product_analytics.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -187,7 +188,7 @@ class _PrayerWidgetSettingsPageState extends State<PrayerWidgetSettingsPage>
                           elevation: 0,
                           child: SwitchListTile.adaptive(
                             title: Text(ar ? 'نسبة البطارية' : 'Battery level'),
-                            secondary: const Icon(Icons.battery_full_outlined),
+                            secondary: Icon(AppIcons.battery),
                             value: battery,
                             onChanged: (value) => _save(batteryValue: value),
                           )),
@@ -227,7 +228,7 @@ class _PrayerWidgetSettingsPageState extends State<PrayerWidgetSettingsPage>
                                 : defaultTargetPlatform == TargetPlatform.iOS
                                     ? 'Resets daily; add here, or from the widget on iOS 17 or later'
                                     : 'Resets daily; tap to add in the widget or here'),
-                            secondary: const Icon(Icons.add_circle_outline),
+                            secondary: Icon(AppIcons.addCircle),
                             value: istighfar,
                             onChanged: (value) => _save(istighfarValue: value),
                           )),
@@ -236,7 +237,7 @@ class _PrayerWidgetSettingsPageState extends State<PrayerWidgetSettingsPage>
                           title: Text(ar
                               ? 'استغفار اليوم: $istighfarCount'
                               : 'Istighfar today: $istighfarCount'),
-                          trailing: const Icon(Icons.add_circle),
+                          trailing: Icon(AppIcons.addCircleFilled),
                           onTap: _incrementIstighfar,
                         ),
                       Padding(

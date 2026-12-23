@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'package:islamy/core/constants/icons/app_icons.dart';
 import 'package:islamy/core/themes/color_resource.dart';
 import 'package:islamy/core/widgets/readable_content.dart';
 import 'package:islamy/core/widgets/app_disclosure_indicator.dart';
@@ -42,7 +43,7 @@ class HomePage extends GetView<HomeController> {
                   tooltip: ar ? 'اتجاه القبلة' : 'Qiblah',
                   onPressed: () => Get.to(() => const QiblaScreen()),
                   color: Theme.of(context).colorScheme.primary,
-                  icon: const Icon(Icons.explore_outlined)),
+                  icon: Icon(AppIcons.qiblah)),
             ]),
             const SizedBox(height: 30),
             Text(ar ? 'صلاتك القادمة' : 'Your next prayer',
@@ -140,19 +141,19 @@ class HomePage extends GetView<HomeController> {
                 context,
                 ar ? 'المصحف الكريم' : 'The Holy Quran',
                 ar ? 'صفحات المصحف كاملة' : 'Read full mushaf pages',
-                Icons.menu_book_rounded,
+                AppIcons.quran,
                 '/quran_screen'),
             _feature(
                 context,
                 ar ? 'أذكار اليوم' : 'Daily azkar',
                 ar ? 'الصباح والمساء وأذكار أخرى' : 'Morning, evening and more',
-                Icons.auto_awesome_outlined,
+                AppIcons.azkar,
                 '/azkar_screen'),
             _feature(
                 context,
                 ar ? 'التسبيح' : 'Tasbeeh',
                 ar ? 'عدّاد بسيط للذكر' : 'A simple dhikr counter',
-                Icons.touch_app_outlined,
+                AppIcons.tasbeeh,
                 '/tasbeeh_screen'),
             _feature(
                 context,
@@ -166,7 +167,7 @@ class HomePage extends GetView<HomeController> {
                     : (ar ? 'تذكيراتك الشخصية' : 'Your personal reminders'),
                 defaultTargetPlatform == TargetPlatform.iOS
                     ? CupertinoIcons.bookmark
-                    : Icons.notifications_none_rounded,
+                    : AppIcons.notifications,
                 '/personal_reminders'),
           ]))),
     );

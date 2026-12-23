@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:islamy/core/constants/icons/app_icons.dart';
 import 'package:islamy/core/constants/icons/icons_app.dart';
 import 'package:islamy/core/widgets/app_svg_picture.dart';
 import 'package:islamy/core/widgets/app_text.dart';
@@ -154,7 +155,7 @@ class TasbeehPage extends StatelessWidget {
               await controller.progressLoaded;
               await controller.reset();
             },
-            icon: Icon(Icons.refresh, color: accent, size: 22),
+            icon: Icon(AppIcons.reset, color: accent, size: 22),
           ),
         ],
       ),
@@ -205,28 +206,32 @@ class TasbeehPage extends StatelessWidget {
                                             padding: const EdgeInsets.symmetric(
                                                 horizontal: 14, vertical: 8),
                                             decoration: BoxDecoration(
-                                              color: controller
-                                                          .currentDhikrIndex
-                                                          .value ==
-                                                      index
-                                                  ? Theme.of(context)
-                                                      .colorScheme
-                                                      .surface
+                                              color: selected
+                                                  ? accent
                                                   : accent.withValues(
                                                       alpha: 0.1),
                                               borderRadius:
                                                   BorderRadius.circular(20),
                                             ),
-                                            child: AppText(
-                                              text: label,
-                                              style: AppText.bodyMedium(context)
-                                                  .copyWith(
-                                                color: accent,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w600,
+                                            child: Center(
+                                              widthFactor: 1,
+                                              heightFactor: 1,
+                                              child: AppText(
+                                                text: label,
+                                                style: AppText.bodyMedium(
+                                                        context)
+                                                    .copyWith(
+                                                  color: selected
+                                                      ? Theme.of(context)
+                                                          .colorScheme
+                                                          .onPrimary
+                                                      : accent,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                                maxLine: 1,
+                                                overflow: TextOverflow.ellipsis,
                                               ),
-                                              maxLine: 1,
-                                              overflow: TextOverflow.ellipsis,
                                             ),
                                           ),
                                         )));

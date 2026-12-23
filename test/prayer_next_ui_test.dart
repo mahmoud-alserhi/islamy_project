@@ -14,9 +14,12 @@ void main() {
     final avenir = FontLoader('Avenir')
       ..addFont(rootBundle.load('assets/font/AvenirLTStd-Medium.otf'))
       ..addFont(rootBundle.load('assets/font/AvenirLTStd-Heavy.otf'));
+    final cupertino = FontLoader('packages/cupertino_icons/CupertinoIcons')
+      ..addFont(rootBundle
+          .load('packages/cupertino_icons/assets/CupertinoIcons.ttf'));
     final material = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await Future.wait([avenir.load(), material.load()]);
+    await Future.wait([avenir.load(), material.load(), cupertino.load()]);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1;

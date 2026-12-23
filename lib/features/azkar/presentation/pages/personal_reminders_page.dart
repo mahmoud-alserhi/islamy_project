@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:islamy/core/constants/icons/app_icons.dart';
 import 'package:islamy/core/analytics/product_analytics.dart';
 
 class PersonalRemindersPage extends StatefulWidget {
@@ -208,7 +209,7 @@ class _PersonalRemindersPageState extends State<PersonalRemindersPage>
                   textDirection: TextDirection.rtl,
                   style: const TextStyle(fontFamily: 'Amiri', fontSize: 20)),
               trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline),
+                  icon: Icon(AppIcons.delete),
                   tooltip: ar ? 'حذف الذكر المحفوظ' : 'Delete saved dhikr',
                   onPressed: () async {
                     if (!await _confirmDelete(ar) || !mounted) return;
@@ -226,13 +227,13 @@ class _PersonalRemindersPageState extends State<PersonalRemindersPage>
               title: Text(text,
                   textDirection: TextDirection.rtl,
                   style: const TextStyle(fontFamily: 'Amiri', fontSize: 19)),
-              trailing: const Icon(Icons.add),
+              trailing: Icon(AppIcons.add),
               onTap: () => _add(text),
             ))),
       ]),
       floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _add(),
-          icon: const Icon(Icons.add),
+          icon: Icon(AppIcons.add),
           label: Text(ar ? 'إضافة دعاء' : 'Add dua')),
     );
   }

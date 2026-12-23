@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:islamy/core/constants/icons/app_icons.dart';
 import 'package:islamy/core/analytics/product_analytics.dart';
 import 'package:islamy/core/themes/color_resource.dart';
 import 'package:islamy/core/widgets/readable_content.dart';
@@ -47,7 +48,7 @@ class ProfilePage extends StatelessWidget {
               context,
               ar ? 'اللغة' : 'Language',
               ar ? 'العربية والإنجليزية' : 'Arabic and English',
-              Icons.language_rounded, () {
+              AppIcons.language, () {
             ProductAnalytics.instance
                 .track(ProductEvent.languageSettingsOpened);
             Get.to(() => const ChangeLanguagePage());
@@ -59,13 +60,13 @@ class ProfilePage extends StatelessWidget {
               context,
               ar ? 'اتجاه القبلة' : 'Qiblah direction',
               ar ? 'البوصلة' : 'Compass',
-              Icons.explore_outlined,
+              AppIcons.qiblah,
               () => Get.to(() => const QiblaScreen())),
           _item(
               context,
               ar ? 'الموقع ومواقيت الصلاة' : 'Location and prayer times',
               ar ? 'المدينة والتنبيهات' : 'City and alerts',
-              Icons.location_on_outlined,
+              AppIcons.location,
               () => Get.find<BottomNavController>().onItemTapped(2)),
           _item(
               context,
@@ -81,7 +82,7 @@ class ProfilePage extends StatelessWidget {
                       : 'Manage personal reminders'),
               defaultTargetPlatform == TargetPlatform.iOS
                   ? CupertinoIcons.bookmark
-                  : Icons.notifications_none_rounded,
+                  : AppIcons.notifications,
               () => Get.toNamed('/personal_reminders')),
         ]),
         const SizedBox(height: 24),
@@ -90,7 +91,7 @@ class ProfilePage extends StatelessWidget {
               context,
               ar ? 'عن المصحف' : 'About the mushaf',
               ar ? 'المصدر والقراءة دون اتصال' : 'Source and offline reading',
-              Icons.info_outline_rounded, () {
+              AppIcons.info, () {
             ProductAnalytics.instance.track(ProductEvent.mushafAboutOpened);
             Get.to(() => const MushafAboutPage());
           }),
@@ -100,7 +101,7 @@ class ProfilePage extends StatelessWidget {
               ar
                   ? 'كيف تُستخدم بياناتك على الجهاز'
                   : 'How your data is used on device',
-              Icons.shield_outlined, () {
+              AppIcons.shield, () {
             ProductAnalytics.instance.track(ProductEvent.privacyOpened);
             Get.to(() => const PrivacyPage());
           }),
@@ -286,7 +287,7 @@ class PrivacyPage extends StatelessWidget {
                           : 'Analytics summary copied')));
                 }
               },
-              icon: const Icon(Icons.copy_outlined),
+              icon: Icon(AppIcons.copy),
               label: Text(ar ? 'نسخ ملخص التحليلات' : 'Copy analytics summary'),
             ),
             const SizedBox(height: 24),

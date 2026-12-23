@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:islamy/core/constants/icons/app_icons.dart';
 import 'package:islamy/core/localization_app/language_constants.dart';
 import 'package:islamy/features/localization/presentation/controllers/localize_controller.dart';
 import 'package:islamy/core/analytics/product_analytics.dart';
@@ -28,7 +29,7 @@ class ChangeLanguagePage extends GetView<LocalizeController> {
             child: ListTile(
               title: Text(entry.value),
               trailing: Get.locale?.languageCode == entry.key
-                  ? Icon(Icons.check_circle_rounded,
+                  ? Icon(AppIcons.selected,
                       color: Theme.of(context).colorScheme.primary)
                   : const AppDisclosureIndicator(),
               onTap: () async {

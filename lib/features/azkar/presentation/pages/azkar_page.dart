@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:islamy/core/constants/icons/app_icons.dart';
 import 'package:islamy/core/analytics/product_analytics.dart';
 import 'package:islamy/core/widgets/app_disclosure_indicator.dart';
 import 'personal_reminders_page.dart';
@@ -25,19 +26,19 @@ class AzkarPage extends StatelessWidget {
     ('wudu', 'أذكار الوضوء', 'Ablution'),
     ('ruqyah-shariah', 'الرقية الشرعية', 'Ruqyah'),
   ];
-  static const categoryIcons = <IconData>[
-    Icons.wb_sunny_outlined,
-    Icons.nightlight_outlined,
+  static List<IconData> get categoryIcons => [
+    AppIcons.sun,
+    AppIcons.moon,
     Icons.mosque_outlined,
-    Icons.bed_outlined,
-    Icons.brightness_4_outlined,
+    AppIcons.bed,
+    AppIcons.dayAndNight,
     Icons.volunteer_activism_outlined,
     Icons.restaurant_outlined,
-    Icons.home_outlined,
+    AppIcons.home,
     Icons.mosque_outlined,
-    Icons.travel_explore_outlined,
-    Icons.water_drop_outlined,
-    Icons.shield_outlined,
+    AppIcons.travel,
+    AppIcons.water,
+    AppIcons.shield,
   ];
   @override
   Widget build(BuildContext context) {
@@ -49,7 +50,7 @@ class AzkarPage extends StatelessWidget {
           IconButton(
               icon: Icon(defaultTargetPlatform == TargetPlatform.iOS
                   ? CupertinoIcons.bookmark
-                  : Icons.notifications_none),
+                  : AppIcons.notifications),
               tooltip: defaultTargetPlatform == TargetPlatform.iOS
                   ? (ar ? 'أذكاري' : 'My dhikr')
                   : (ar ? 'تذكيراتي' : 'My reminders'),

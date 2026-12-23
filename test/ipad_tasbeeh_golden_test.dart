@@ -40,9 +40,12 @@ void main() {
       ..addFont(rootBundle.load('assets/font/AvenirLTStd-Heavy.otf'));
     final amiri = FontLoader('Amiri')
       ..addFont(rootBundle.load('assets/font/Amiri-Regular.ttf'));
+    final cupertino = FontLoader('packages/cupertino_icons/CupertinoIcons')
+      ..addFont(rootBundle
+          .load('packages/cupertino_icons/assets/CupertinoIcons.ttf'));
     final material = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await Future.wait([avenir.load(), amiri.load(), material.load()]);
+    await Future.wait([avenir.load(), amiri.load(), material.load(), cupertino.load()]);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(1024, 768);

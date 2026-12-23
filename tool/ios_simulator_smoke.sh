@@ -52,5 +52,16 @@ if ! xcrun simctl spawn "$device_id" /bin/ps -p "$app_pid" -o pid= | grep -q "$a
   capture_failure
   exit 1
 fi
+
+# Arabic home in light and dark, launched through the device language.
+for appearance in light dark; do
+  xcrun simctl ui "$device_id" appearance "$appearance"
+  xcrun simctl launch --terminate-running-process "$device_id" "$bundle_id" \
+    -AppleLanguages "(ar)" -AppleLocale ar
+  sleep 8
+  xcrun simctl io "$device_id" screenshot "$artifact_dir/arabic-$appearance.png"
+  test -s "$artifact_dir/arabic-$appearance.png"
+done
+xcrun simctl ui "$device_id" appearance light
 trap - ERR
 echo "Islamy remained running after launch; screenshot: $artifact_dir/launch.png"

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:islamy/core/constants/icons/app_icons.dart';
 import 'package:islamy/core/widgets/readable_content.dart';
 import 'package:islamy/core/analytics/product_analytics.dart';
 import '../../../../core/prayer/prayer_service.dart';
@@ -62,7 +63,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
         actions: [
           PopupMenuButton<String>(
             tooltip: ar ? 'خيارات الصلاة' : 'Prayer options',
-            icon: const Icon(Icons.more_horiz),
+            icon: Icon(AppIcons.more),
             onSelected: (value) {
               if (value == 'city') {
                 _chooseCity(context, ar);
@@ -140,7 +141,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                                                 .primary
                                                 .withValues(alpha: .1),
                                             child: Icon(
-                                                Icons.location_on_outlined,
+                                                AppIcons.location,
                                                 size: 35,
                                                 color: Theme.of(context)
                                                     .colorScheme
@@ -188,8 +189,8 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                                                   }
                                                 },
                                                 icon: Icon(settings
-                                                    ? Icons.settings_outlined
-                                                    : Icons.my_location),
+                                                    ? AppIcons.settings
+                                                    : AppIcons.myLocation),
                                                 label: Text(settings
                                                     ? (ar
                                                         ? 'فتح الإعدادات'
@@ -266,7 +267,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                           final symbol = Icon(
                               entry.adhan
                                   ? Icons.mosque_outlined
-                                  : Icons.wb_sunny_outlined,
+                                  : AppIcons.sun,
                               color: color);
                           final name = Text(ar ? entry.ar : entry.en,
                               style: const TextStyle(
@@ -337,7 +338,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
               ListTile(
                 title: Text(_methodName(method, ar)),
                 trailing: prayerService.calculationMethod == method
-                    ? const Icon(Icons.check)
+                    ? Icon(AppIcons.check)
                     : null,
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -364,7 +365,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                     title: Text(ar
                         ? 'موقع الجهاز تلقائياً'
                         : 'Automatic device location'),
-                    leading: const Icon(Icons.my_location),
+                    leading: Icon(AppIcons.myLocation),
                     onTap: () {
                       Navigator.pop(sheetContext);
                       prayerService.chooseCity(null);

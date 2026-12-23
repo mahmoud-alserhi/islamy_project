@@ -5,7 +5,19 @@ import 'package:flutter/foundation.dart';
 import 'color_resource.dart';
 
 class AppTheme {
+  /// Material's default tracking looks loose in San Francisco and pulls joined
+  /// Arabic letters apart, so every script uses the font's own spacing.
+  static final Typography _typography = () {
+    final base = Typography.material2021(platform: defaultTargetPlatform);
+    return base.copyWith(
+      englishLike: base.englishLike.apply(letterSpacingFactor: 0),
+      dense: base.dense.apply(letterSpacingFactor: 0),
+      tall: base.tall.apply(letterSpacingFactor: 0),
+    );
+  }();
+
   static final ThemeData light = ThemeData(
+    typography: _typography,
     cupertinoOverrideTheme:
         const CupertinoThemeData(primaryColor: ColorResource.primary),
     primaryColor: ColorResource.primary,
@@ -66,6 +78,7 @@ class AppTheme {
   );
 
   static final ThemeData dark = ThemeData(
+    typography: _typography,
     cupertinoOverrideTheme:
         const CupertinoThemeData(primaryColor: ColorResource.primaryDarkMode),
     primaryColor: ColorResource.primaryDarkMode,

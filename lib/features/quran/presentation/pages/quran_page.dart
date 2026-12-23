@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart' show AttributedString;
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:islamy/core/constants/icons/app_icons.dart';
 import 'package:islamy/core/widgets/readable_content.dart';
 import 'package:islamy/core/widgets/app_disclosure_indicator.dart';
 import 'package:islamy/core/analytics/product_analytics.dart';
@@ -68,7 +69,7 @@ class _QuranPageState extends State<QuranPage> {
                       },
                       decoration: InputDecoration(
                           hintText: ar ? 'ابحث عن سورة' : 'Search surahs',
-                          prefixIcon: const Icon(Icons.search),
+                          prefixIcon: Icon(AppIcons.search),
                           contentPadding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 12))),
                   const SizedBox(height: 14),
@@ -78,7 +79,7 @@ class _QuranPageState extends State<QuranPage> {
                       child: FutureBuilder<SharedPreferences>(
                           future: preferences,
                           builder: (context, prefs) => ListTile(
-                                leading: Icon(Icons.bookmark_rounded,
+                                leading: Icon(AppIcons.bookmark,
                                     color:
                                         Theme.of(context).colorScheme.primary),
                                 title: Text(
@@ -205,7 +206,7 @@ class _MushafReaderState extends State<MushafReader> {
       appBar: AppBar(title: Text(ar ? 'المصحف الكريم' : 'Mushaf'), actions: [
         IconButton(
             tooltip: ar ? 'التفسير والترجمة' : 'Tafsir and translation',
-            icon: const Icon(Icons.notes_rounded),
+            icon: Icon(AppIcons.commentary),
             onPressed: () => _showCommentary(context, ar)),
         Padding(
             padding: const EdgeInsetsDirectional.only(end: 16),
