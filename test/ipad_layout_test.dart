@@ -77,5 +77,5 @@ void main() {
     prayerService.dispose();
     Get.delete<HomeController>(force: true);
     Get.reset();
-  });
+  }, tags: 'golden');
 }

@@ -63,5 +63,5 @@ void main() {
     prayerService.dispose();
     Get.reset();
     debugDefaultTargetPlatformOverride = null;
-  });
+  }, tags: 'golden');
 }

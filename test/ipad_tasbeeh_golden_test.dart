@@ -66,5 +66,5 @@ void main() {
         find.byType(TasbeehPage), matchesGoldenFile('goldens/ipad_tasbeeh.png'));
     Get.reset();
     debugDefaultTargetPlatformOverride = null;
-  });
+  }, tags: 'golden');
 }

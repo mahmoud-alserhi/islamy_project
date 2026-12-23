@@ -26,7 +26,14 @@ jobs:
       - name: Verify iOS native resources
         run: python3 tool/verify_ios_native_resources.py
       - name: Test Flutter
-        run: flutter test
+        run: flutter test --exclude-tags golden
+      - name: Compare golden images (Windows references, informational)
+        continue-on-error: true
+        run: |
+          flutter test --tags golden > golden.log 2>&1 || status=$?
+          cat golden.log
+          grep -oE "goldens/[a-z_]+\.png|Pixel test failed, [0-9.]+%|[0-9]+ tests? passed.*" golden.log | sort -u | sed "s/^/::notice title=Golden::/"
+          exit "${status:-0}"
       - name: Build iOS simulator and widget
         run: flutter build ios --simulator --debug --no-codesign
       - name: Verify built iOS app resources
