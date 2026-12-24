@@ -38,7 +38,7 @@ class StepTrackingService : Service(), SensorEventListener {
         val notification = if (Build.VERSION.SDK_INT >= 26) {
             Notification.Builder(this, "islamy_steps")
         } else Notification.Builder(this)
-        startForeground(4702, notification.setSmallIcon(R.mipmap.ic_launcher)
+        startForeground(4702, notification.setSmallIcon(R.drawable.ic_stat_islamy)
             .setContentTitle(if (ar) "عداد خطوات المشي" else "Walking steps")
             .setContentText(if (ar) "تحديث خطوات الويدجت" else "Updating widget steps")
             .setOngoing(true).build())

@@ -1,149 +1,168 @@
+import 'dart:convert';
 import 'dart:io';
-import 'package:adhan_dart/adhan_dart.dart';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
+
+import 'adhan_plan.dart';
 import 'prayer_alert_settings.dart';
 
-class AdhanNotifications {
-  static final FlutterLocalNotificationsPlugin _plugin =
-      FlutterLocalNotificationsPlugin();
-  static bool _initialized = false;
-  static bool _exactAllowed = false;
+/// What the phone currently allows, as shown in the adhan readiness check.
+class AdhanStatus {
+  const AdhanStatus({
+    required this.notifications,
+    required this.exactAlarms,
+    required this.batteryUnrestricted,
+    required this.alarmVolume,
+    required this.playing,
+    required this.hasQatami,
+    required this.next,
+  });
 
-  static Future<void> initialize({bool requestPermission = false}) async {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) {
-      return;
-    }
-    if (!_initialized) {
-      await _plugin.initialize(
-          settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        iOS: DarwinInitializationSettings(
-            requestAlertPermission: false,
-            requestBadgePermission: false,
-            requestSoundPermission: false),
-      ));
-      _initialized = true;
-    }
-    if (!requestPermission) return;
-    await requestAlertsPermission();
+  final bool notifications, exactAlarms, batteryUnrestricted;
+  final bool playing, hasQatami;
+
+  /// From 0 (muted) to 1.
+  final double alarmVolume;
+  final DateTime? next;
+
+  bool get ready => notifications && exactAlarms && alarmVolume > 0;
+}
+
+enum AlertSettingsPage { notifications, exactAlarms, battery, alarmVolume }
+
+/// Delivers planned alerts: exact native alarms with a full adhan on Android,
+/// local notifications on iOS.
+class AdhanNotifications {
+  static final _plugin = FlutterLocalNotificationsPlugin();
+  static const _channel = MethodChannel('islamy/adhan');
+  static bool _initialized = false;
+
+  @visibleForTesting
+  static bool Function()? isAndroid;
+
+  static bool get _android =>
+      isAndroid?.call() ?? (!kIsWeb && Platform.isAndroid);
+  static bool get _ios => isAndroid == null && !kIsWeb && Platform.isIOS;
+  static bool get supportsFullAdhan => _android;
+
+  static Future<void> initialize() async {
+    if (_initialized || !(_android || _ios)) return;
+    await _plugin.initialize(
+        settings: const InitializationSettings(
+      android: AndroidInitializationSettings('ic_stat_islamy'),
+      iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false),
+    ));
+    _initialized = true;
   }
 
   static Future<bool> requestAlertsPermission() async {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return false;
+    if (!(_android || _ios)) return false;
     await initialize();
-    if (Platform.isAndroid) {
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
-      final granted = await android?.requestNotificationsPermission() ?? false;
-      if (!granted) return false;
-      _exactAllowed = await android?.requestExactAlarmsPermission() ?? false;
-      return true;
-    } else {
-      final ios = _plugin.resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>();
-      return await ios?.requestPermissions(
-              alert: true, badge: false, sound: true) ??
+    if (_android) {
+      return await _plugin
+              .resolvePlatformSpecificImplementation<
+                  AndroidFlutterLocalNotificationsPlugin>()
+              ?.requestNotificationsPermission() ??
           false;
     }
+    return await _plugin
+            .resolvePlatformSpecificImplementation<
+                IOSFlutterLocalNotificationsPlugin>()
+            ?.requestPermissions(alert: true, badge: false, sound: true) ??
+        false;
   }
 
-  static Future<void> clearPending() async {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
-    await initialize();
-    await _plugin.cancelAllPendingNotifications();
-  }
-
-  static Future<void> schedule({
-    required double latitude,
-    required double longitude,
-    required tz.Location timezone,
-    required bool deviceTimezone,
-    required bool arabic,
-    required bool dailyAdhan,
-    required CalculationParameters calculationParameters,
-  }) async {
-    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
-    await initialize();
-    await _plugin.cancelAllPendingNotifications();
-    final now = DateTime.now();
-    final calendarDate = deviceTimezone ? now : tz.TZDateTime.now(timezone);
-    for (var day = 0; day < 7; day++) {
-      final date = deviceTimezone
-          ? DateTime(
-              calendarDate.year, calendarDate.month, calendarDate.day + day)
-          : tz.TZDateTime(timezone, calendarDate.year, calendarDate.month,
-              calendarDate.day + day);
-      final times = PrayerTimes(
-        coordinates: Coordinates(latitude, longitude),
-        date: date,
-        calculationParameters: calculationParameters,
-      );
-      final prayers = <(String, String, DateTime, bool)>[
-        if (dailyAdhan) ...[
-          ('الفجر', 'Fajr', times.fajr, true),
-          ('الظهر', 'Dhuhr', times.dhuhr, true),
-          ('العصر', 'Asr', times.asr, true),
-          ('المغرب', 'Maghrib', times.maghrib, true),
-          ('العشاء', 'Isha', times.isha, true),
-        ],
-      ];
-      if (prayerAlertSettings.duha) {
-        final time = times.sunrise.add(const Duration(minutes: 25));
-        if (time.isBefore(times.dhuhr.subtract(const Duration(minutes: 15)))) {
-          prayers.add(('الضحى', 'Duha', time, false));
-        }
-      }
-      if (prayerAlertSettings.firstFajr) {
-        prayers.add((
-          'الأذان الأول للفجر',
-          'First Fajr Adhan',
-          times.fajr.subtract(
-              Duration(minutes: prayerAlertSettings.firstFajrLeadMinutes)),
-          true
-        ));
-      }
-      if (prayerAlertSettings.qiyam) {
-        final time = deviceTimezone
-            ? DateTime(date.year, date.month, date.day,
-                prayerAlertSettings.qiyamHour, prayerAlertSettings.qiyamMinute)
-            : tz.TZDateTime(timezone, date.year, date.month, date.day,
-                prayerAlertSettings.qiyamHour, prayerAlertSettings.qiyamMinute);
-        prayers.add(('قيام الليل', 'Night prayer', time, false));
-      }
-      for (var index = 0; index < prayers.length; index++) {
-        final prayer = prayers[index];
-        if (!prayer.$3.isAfter(now)) continue;
-        await _plugin.zonedSchedule(
-          id: day * 8 + index,
-          title: arabic ? prayer.$1 : prayer.$2,
-          body: arabic
-              ? 'حان الآن موعد صلاة ${prayer.$1}'
-              : 'It is time for ${prayer.$2}',
-          scheduledDate: tz.TZDateTime.from(
-              prayer.$3, deviceTimezone ? tz.local : timezone),
-          notificationDetails: NotificationDetails(
-            android: AndroidNotificationDetails(
-              prayer.$4 ? 'adhan_cc0' : 'prayer_reminders_silent',
-              prayer.$4 ? 'مواقيت الصلاة' : 'تذكير الصلاة',
-              channelDescription: prayer.$4 ? 'تنبيه أذان قصير' : 'تذكير صامت',
-              importance: Importance.max,
-              priority: Priority.high,
-              playSound: prayer.$4,
-              sound: prayer.$4
-                  ? const RawResourceAndroidNotificationSound('adhan_cc0')
-                  : null,
-            ),
-            iOS: DarwinNotificationDetails(
-                sound: prayer.$4 ? 'adhan_cc0.caf' : null,
-                presentSound: prayer.$4),
-          ),
-          androidScheduleMode: _exactAllowed
-              ? AndroidScheduleMode.exactAllowWhileIdle
-              : AndroidScheduleMode.inexactAllowWhileIdle,
-        );
-      }
+  /// Replaces everything scheduled before with [alerts].
+  static Future<void> replaceAll(
+      List<PlannedAlert> alerts, PrayerAlertSettings settings) async {
+    if (_android) {
+      await _channel.invokeMethod<void>('schedule', {
+        'alerts': jsonEncode([for (final alert in alerts) alert.toJson()]),
+        'voice': settings.voice.name,
+        'ringInSilent': settings.ringInSilentMode,
+      });
+      return;
     }
+    if (!_ios) return;
+    await initialize();
+    await _plugin.cancelAllPendingNotifications();
+    for (final (index, alert) in soonestForIos(alerts).indexed) {
+      await _plugin.zonedSchedule(
+        id: index,
+        title: alert.title,
+        body: alert.body,
+        scheduledDate: tz.TZDateTime.from(alert.time, tz.local),
+        notificationDetails: NotificationDetails(
+          iOS: DarwinNotificationDetails(
+              sound: alert.adhan ? 'adhan_cc0.caf' : null,
+              presentSound: alert.adhan,
+              interruptionLevel: alert.adhan
+                  ? InterruptionLevel.timeSensitive
+                  : InterruptionLevel.active),
+        ),
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      );
+    }
+  }
+
+  /// Clears alerts left by versions that scheduled through the plugin, which
+  /// would otherwise ring next to the native alarms.
+  static Future<void> clearLegacyAndroidAlerts() async {
+    if (!_android) return;
+    await initialize();
+    await _plugin.cancelAllPendingNotifications();
+  }
+
+  static Future<AdhanStatus?> status() async {
+    if (!_android) return null;
+    final raw = await _channel.invokeMapMethod<String, Object?>('status');
+    if (raw == null) return null;
+    final next = raw['next'] as int?;
+    return AdhanStatus(
+      notifications: raw['notifications'] == true,
+      exactAlarms: raw['exact'] == true,
+      batteryUnrestricted: raw['battery'] == true,
+      alarmVolume: (raw['volume'] as num?)?.toDouble() ?? 1,
+      playing: raw['playing'] == true,
+      hasQatami: raw['qatami'] == true,
+      next: next == null ? null : DateTime.fromMillisecondsSinceEpoch(next),
+    );
+  }
+
+  static Future<void> preview(bool arabic, AdhanVoice voice) async {
+    if (!_android) return;
+    await _channel.invokeMethod<void>('preview', {
+      'title': arabic ? 'تجربة صوت الأذان' : 'Adhan preview',
+      'body': arabic ? 'اضغط إيقاف لإنهاء التجربة' : 'Tap stop to end',
+      'voice': voice.name,
+    });
+  }
+
+  static Future<void> stop() async {
+    if (_android) await _channel.invokeMethod<void>('stop');
+  }
+
+  /// Rings through the real alarm path, so the user can lock the phone and
+  /// see that the adhan arrives.
+  static Future<void> ringIn(Duration delay, bool arabic) async {
+    if (!_android) return;
+    await _channel.invokeMethod<void>('test', {
+      'seconds': delay.inSeconds,
+      'title': arabic ? 'تجربة الأذان' : 'Adhan test',
+      'body': arabic
+          ? 'وصل المنبّه في موعده، الأذان جاهز'
+          : 'The alarm arrived on time, your adhan is ready',
+    });
+  }
+
+  static Future<void> openSettings(AlertSettingsPage page) async {
+    if (!_android) return;
+    await _channel.invokeMethod<void>('open', {'page': page.name});
   }
 }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -10,6 +9,9 @@ import 'package:islamy/core/widgets/readable_content.dart';
 import 'package:islamy/core/widgets/app_disclosure_indicator.dart';
 import 'package:islamy/core/bottom_navigation_bar/presentation/controllers/bottom_nav_controller.dart';
 import 'package:islamy/features/localization/presentation/pages/change_language_page.dart';
+import 'package:islamy/features/azkar/data/dhikr_strip.dart';
+import 'package:islamy/features/khatma/khatma_page.dart';
+import 'package:islamy/features/prayer/presentation/pages/adhan_settings_page.dart';
 import 'package:islamy/features/qiblahCompass/presentation/pages/q_new.dart';
 
 class ProfilePage extends StatelessWidget {
@@ -65,24 +67,32 @@ class ProfilePage extends StatelessWidget {
           _item(
               context,
               ar ? 'الموقع ومواقيت الصلاة' : 'Location and prayer times',
-              ar ? 'المدينة والتنبيهات' : 'City and alerts',
+              ar ? 'المدينة وطريقة الحساب' : 'City and calculation method',
               AppIcons.location,
               () => Get.find<BottomNavController>().onItemTapped(2)),
           _item(
               context,
-              defaultTargetPlatform == TargetPlatform.iOS
-                  ? (ar ? 'أذكاري' : 'My dhikr')
-                  : (ar ? 'تذكيراتي' : 'My reminders'),
-              defaultTargetPlatform == TargetPlatform.iOS
-                  ? (ar
-                      ? 'إدارة الأذكار والأدعية المحفوظة'
-                      : 'Manage saved dhikr and duas')
+              ar ? 'الأذان والتنبيهات' : 'Adhan and alerts',
+              ar ? 'الصوت والمواعيد وتجربة الأذان' : 'Voice, times and a test',
+              AppIcons.notifications,
+              () => Get.to(() => const AdhanSettingsPage())),
+          _item(
+              context,
+              ar ? 'الختمة' : 'Khatma',
+              ar ? 'وردك اليومي وتقدمك' : 'Your daily portion and progress',
+              AppIcons.quran,
+              () => Get.to(() => const KhatmaPage())),
+          _item(
+              context,
+              DhikrStrip.supported
+                  ? (ar ? 'شريط الذكر' : 'Dhikr strip')
+                  : (ar ? 'أذكاري' : 'My dhikr'),
+              DhikrStrip.supported
+                  ? (ar ? 'ذكر عند كل فتح للهاتف' : 'A dhikr at each unlock')
                   : (ar
-                      ? 'إدارة التذكيرات الشخصية'
-                      : 'Manage personal reminders'),
-              defaultTargetPlatform == TargetPlatform.iOS
-                  ? CupertinoIcons.bookmark
-                  : AppIcons.notifications,
+                      ? 'إدارة الأذكار والأدعية المحفوظة'
+                      : 'Manage saved dhikr and duas'),
+              AppIcons.azkar,
               () => Get.toNamed('/personal_reminders')),
         ]),
         const SizedBox(height: 24),
@@ -204,7 +214,7 @@ class PrivacyPage extends StatelessWidget {
         ? <(String, String)>[
             (
               'الموقع',
-              'يُستخدم موقعك، بعد موافقتك، لحساب مواقيت الصلاة واتجاه القبلة على جهازك. يمكنك اختيار مدينة يدويًا بدلًا منه وإيقاف الإذن من إعدادات النظام.'
+              'يُستخدم موقعك، بعد موافقتك، لحساب مواقيت الصلاة واتجاه القبلة على جهازك. يُحفظ آخر موقع معروف على الجهاز حتى تبقى المواقيت والأذان عند تعذر تحديد الموقع. يمكنك اختيار مدينة يدويًا بدلًا منه وإيقاف الإذن من إعدادات النظام.'
             ),
             (
               'الحركة والخطوات',
@@ -213,12 +223,12 @@ class PrivacyPage extends StatelessWidget {
             (
               'التنبيهات',
               defaultTargetPlatform == TargetPlatform.android
-                  ? 'تُجدول تنبيهات الصلاة محليًا بعد موافقتك. شريط الذكر عند فتح القفل اختياري ويحتاج إذن الظهور فوق التطبيقات وخدمة بالخلفية.'
+                  ? 'تُجدول تنبيهات الصلاة محليًا بعد موافقتك، ويعمل الأذان على صوت المنبّه. شريط الذكر اختياري، ويحتاج إذن الظهور فوق التطبيقات وخدمة بالخلفية تعرف فقط متى فُتح الهاتف.'
                   : 'تُجدول تنبيهات الصلاة محليًا بعد موافقتك. يمكنك إيقافها داخل التطبيق أو من إعدادات النظام. الأذكار المحفوظة لا ترسل تنبيهات.'
             ),
             (
               'البيانات المحفوظة',
-              'تُحفظ تفضيلاتك وآخر صفحة قرأتها وتقدم الأذكار والتسبيح على جهازك. لا يتطلب التطبيق حسابًا، ولا يرسل هذه البيانات إلى خادم تابع له.'
+              'تُحفظ تفضيلاتك وآخر صفحة قرأتها وتقدم الختمة والأذكار والتسبيح وسجل صلواتك على جهازك. لا يتطلب التطبيق حسابًا، ولا يرسل هذه البيانات إلى خادم تابع له.'
             ),
             (
               'الاحتفاظ والحذف',
@@ -232,7 +242,7 @@ class PrivacyPage extends StatelessWidget {
         : <(String, String)>[
             (
               'Location',
-              'With your permission, location is used on your device to calculate prayer times and Qiblah direction. You can choose a city manually instead and revoke permission in system settings.'
+              'With your permission, location is used on your device to calculate prayer times and Qiblah direction. The last known location is kept on the device, so times and the adhan keep working without a fix. You can choose a city manually instead and revoke permission in system settings.'
             ),
             (
               'Motion and steps',
@@ -241,12 +251,12 @@ class PrivacyPage extends StatelessWidget {
             (
               'Notifications',
               defaultTargetPlatform == TargetPlatform.android
-                  ? 'Prayer alerts are scheduled locally after permission. The optional dhikr strip on unlock needs overlay permission and a background service.'
+                  ? 'Prayer alerts are scheduled locally after permission, and the adhan uses the alarm volume. The dhikr strip is optional. It needs overlay permission and a background service that only learns when the phone is unlocked.'
                   : 'Prayer alerts are scheduled locally after permission. You can turn them off in the app or system settings. Saved dhikr does not send alerts.'
             ),
             (
               'Stored data',
-              'Your preferences, last read page, dhikr progress, and tasbeeh count are stored on your device. The app requires no account and sends none of this data to its own server.'
+              'Your preferences, last read page, khatma and dhikr progress, tasbeeh count, and prayer log are stored on your device. The app requires no account and sends none of this data to its own server.'
             ),
             (
               'Retention and deletion',

@@ -5,6 +5,7 @@ import 'package:islamy/features/azkar/presentation/pages/personal_reminders_page
 import 'package:islamy/features/home/presentation/controllers/home_controller.dart';
 import 'package:islamy/features/tasbeeh/presentation/pages/tasbeeh_page.dart';
 import 'package:islamy/core/bottom_navigation_bar/presentation/pages/main_shell.dart';
+import 'package:islamy/features/setup/setup_page.dart';
 
 part 'app_routes.dart';
 
@@ -51,6 +52,7 @@ abstract class AppPages {
       },
       transition: Transition.fadeIn,
     ),
+    GetPage(name: _Paths.setupScreen, page: () => const SetupPage()),
     GetPage(
         name: '/personal_reminders', page: () => const PersonalRemindersPage()),
   ];

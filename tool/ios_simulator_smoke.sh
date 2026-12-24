@@ -53,6 +53,10 @@ if ! xcrun simctl spawn "$device_id" /bin/ps -p "$app_pid" -o pid= | grep -q "$a
   exit 1
 fi
 
+# The first launch shows the one-time setup page. Skip it for the home screens.
+xcrun simctl terminate "$device_id" "$bundle_id" || true
+xcrun simctl spawn "$device_id" defaults write "$bundle_id" flutter.setup_done_v1 -bool true
+
 # Arabic home in light and dark, launched through the device language.
 for appearance in light dark; do
   xcrun simctl ui "$device_id" appearance "$appearance"

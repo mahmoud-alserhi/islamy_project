@@ -7,6 +7,7 @@ abstract class Routes {
   static const profileScreen = _Paths.profileScreen;
   static const tasbeehScreen = _Paths.tasbeehScreen;
   static const azkarScreen = _Paths.azkarScreen;
+  static const setupScreen = _Paths.setupScreen;
 }
 
 abstract class _Paths {
@@ -16,4 +17,5 @@ abstract class _Paths {
   static const profileScreen = '/profile_screen';
   static const tasbeehScreen = '/tasbeeh_screen';
   static const azkarScreen = '/azkar_screen';
+  static const setupScreen = '/setup_screen';
 }

@@ -1,3 +1,8 @@
+## Islamy fork
+* Android: replaced the native code with one file built on SensorManager. The
+  upstream version contained GPL-3.0 files, which cannot ship in this app.
+* Android: one heading that stays steady while the phone is raised from flat to upright.
+
 ## 1.0.3
 * Fix ios pod issue
 

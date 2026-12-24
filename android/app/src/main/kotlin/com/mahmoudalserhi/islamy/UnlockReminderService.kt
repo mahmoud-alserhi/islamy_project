@@ -1,5 +1,6 @@
 package com.mahmoudalserhi.islamy
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,111 +9,140 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.Color
-import android.graphics.PixelFormat
-import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.text.TextUtils
+import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
-import android.view.Gravity
-import android.view.WindowManager
-import android.widget.TextView
+import java.util.Locale
 import org.json.JSONArray
 
+/**
+ * Shows the dhikr strip on every unlock, then again at the chosen interval for
+ * as long as the phone stays in use. It sleeps completely while the screen is off.
+ */
 class UnlockReminderService : Service() {
     private val handler = Handler(Looper.getMainLooper())
-    private var banner: TextView? = null
+    private val strip by lazy { DhikrStrip(this) }
+    private val prefs by lazy { getSharedPreferences("unlock_reminders", MODE_PRIVATE) }
     private var registered = false
-    private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_USER_PRESENT) showNextReminder()
+    private var lastShown = 0L
+
+    private val tick = object : Runnable {
+        override fun run() {
+            if (inUse()) showNext()
+            handler.postDelayed(this, intervalMs())
         }
     }
 
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_USER_PRESENT -> onUnlocked()
+                // Phones without a screen lock may never report an unlock.
+                Intent.ACTION_SCREEN_ON -> handler.postDelayed({
+                    if (inUse()) onUnlocked()
+                }, 900)
+                Intent.ACTION_SCREEN_OFF -> {
+                    handler.removeCallbacksAndMessages(null)
+                    strip.remove()
+                }
+            }
+        }
+    }
+
+    private fun intervalMs() = prefs.getInt("interval_minutes", 5).coerceIn(1, 120) * 60_000L
+
+    private fun onUnlocked() {
+        // One unlock can be reported twice: by the screen and by the lock screen.
+        if (lastShown != 0L && SystemClock.elapsedRealtime() - lastShown < 3_000) return
+        handler.removeCallbacks(tick)
+        showNext()
+        handler.postDelayed(tick, intervalMs())
+    }
+
+    private fun inUse(): Boolean {
+        val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        return power.isInteractive && !keyguard.isKeyguardLocked
+    }
+
+    private fun allowed() = prefs.getBoolean("enabled", false) &&
+        (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this))
+
     override fun onCreate() {
         super.onCreate()
-        val manager = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) {
+        val ar = Locale.getDefault().language == "ar"
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
             manager.createNotificationChannel(NotificationChannel(
-                "unlock_reminder_service", "تذكير الذكر عند فتح القفل",
-                NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null) })
-        }
-        val builder = if (Build.VERSION.SDK_INT >= 26)
-            Notification.Builder(this, "unlock_reminder_service")
-        else Notification.Builder(this)
-        startForeground(9001, builder.setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("تذكير الأذكار مفعل")
-            .setContentText("يعرض ذكرًا صامتًا عند فتح قفل الشاشة")
+                "dhikr_strip", if (ar) "شريط الذكر" else "Dhikr strip",
+                NotificationManager.IMPORTANCE_MIN).apply { setSound(null, null) })
+            Notification.Builder(this, "dhikr_strip")
+        } else @Suppress("DEPRECATION") Notification.Builder(this)
+        startForeground(9001, builder.setSmallIcon(R.drawable.ic_stat_islamy)
+            .setColor(AlertNotifications.BRAND)
+            .setContentTitle(if (ar) "شريط الذكر يعمل" else "The dhikr strip is on")
+            .setContentText(if (ar) "ذكر جديد عند كل فتح للهاتف" else "A new dhikr each time you unlock")
+            .setContentIntent(AlertNotifications.openApp(this))
             .setOngoing(true).build())
-        registerReceiver(receiver, IntentFilter(Intent.ACTION_USER_PRESENT))
+        registerReceiver(receiver, IntentFilter().apply {
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+        })
         registered = true
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val settings = getSharedPreferences("unlock_reminders", MODE_PRIVATE)
-        if (!settings.getBoolean("enabled", false) ||
-            (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this))) {
+        if (!allowed()) {
             stopSelf()
             return START_NOT_STICKY
+        }
+        // Runs again whenever the app opens or a setting changes. Counting from
+        // the last strip keeps the rhythm instead of starting it over.
+        handler.removeCallbacks(tick)
+        if (inUse()) {
+            val waited = if (lastShown == 0L) 0L else SystemClock.elapsedRealtime() - lastShown
+            handler.postDelayed(tick, (intervalMs() - waited).coerceAtLeast(2_000L))
         }
         return START_STICKY
     }
 
-    private fun showNextReminder() {
-        val prefs = getSharedPreferences("unlock_reminders", MODE_PRIVATE)
-        if (!prefs.getBoolean("enabled", false) ||
-            (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this))) return
+    private fun showNext() {
+        if (!allowed()) return
+        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        if (audio.mode != AudioManager.MODE_NORMAL) return // on a call
         val entries = JSONArray(prefs.getString("entries", "[]"))
         if (entries.length() == 0) return
-        val index = prefs.getInt("index", 0) % entries.length()
-        prefs.edit().putInt("index", index + 1).apply()
-        removeBanner()
-        val view = TextView(this).apply {
-            text = entries.getString(index)
-            textSize = 17f
-            maxLines = 3
-            ellipsize = TextUtils.TruncateAt.END
-            setTextColor(Color.WHITE)
-            setPadding(20, 16, 20, 16)
-            gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(49, 185, 160))
-                cornerRadius = 22f
-            }
-        }
-        val width = (resources.displayMetrics.density * 250).toInt()
-        val params = WindowManager.LayoutParams(
-            width, WindowManager.LayoutParams.WRAP_CONTENT,
-            if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL }
-        try {
-            (getSystemService(WINDOW_SERVICE) as WindowManager).addView(view, params)
-            banner = view
-            handler.postDelayed({ if (banner === view) removeBanner() }, 7000)
-        } catch (_: Exception) {
-            banner = null
-        }
+        lastShown = SystemClock.elapsedRealtime()
+        strip.show(entries.getString(nextIndex(entries.length())),
+            prefs.getInt("seconds", 15).coerceIn(5, 60))
     }
 
-    private fun removeBanner() {
-        banner?.let {
-            try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) }
-            catch (_: Exception) { }
+    /** Deals from a shuffled deck: every dhikr appears once before any repeats. */
+    private fun nextIndex(count: Int): Int {
+        val last = prefs.getInt("last", -1)
+        val deck = (prefs.getString("deck", "") ?: "").split(',')
+            .mapNotNull { it.toIntOrNull() }.filter { it < count }.toMutableList()
+        if (deck.isEmpty()) {
+            deck.addAll((0 until count).shuffled())
+            if (count > 1 && deck.first() == last) deck.add(deck.removeAt(0))
         }
-        banner = null
+        val index = deck.removeAt(0)
+        prefs.edit().putInt("last", index).putString("deck", deck.joinToString(",")).apply()
+        return index
     }
 
     override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
         if (registered) unregisterReceiver(receiver)
-        removeBanner()
+        strip.remove()
         super.onDestroy()
     }
+
     override fun onBind(intent: Intent?): IBinder? = null
 }

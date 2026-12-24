@@ -46,3 +46,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Recordings without redistribution rights stay on this machine.
+/android/app/src/privateAudio/

@@ -1,7 +1,6 @@
 package com.mahmoudalserhi.islamy
 
 import android.os.Bundle
-import android.graphics.Color
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -14,6 +13,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity: FlutterActivity() {
     private var stepsPermissionResult: MethodChannel.Result? = null
+    private val stripPreview by lazy { DhikrStrip(applicationContext) }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -25,6 +25,7 @@ class MainActivity: FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        AdhanChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "islamy/unlock_reminder")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -86,6 +87,8 @@ class MainActivity: FlutterActivity() {
                         getSharedPreferences("unlock_reminders", MODE_PRIVATE).edit()
                             .putBoolean("enabled", enabled)
                             .putString("entries", org.json.JSONArray(entries).toString())
+                            .putInt("interval_minutes", call.argument<Int>("intervalMinutes") ?: 5)
+                            .putInt("seconds", call.argument<Int>("seconds") ?: 15)
                             .apply()
                         if (enabled && entries.isNotEmpty() &&
                             (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this))) {
@@ -97,12 +100,20 @@ class MainActivity: FlutterActivity() {
                         }
                         result.success(null)
                     }
+                    "previewStrip" -> {
+                        // Needs only the overlay permission, not the service.
+                        stripPreview.show(call.argument<String>("text") ?: "",
+                            call.argument<Int>("seconds") ?: 15)
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The app can be stopped by the system; alarms are cheap to re-arm.
+        AdhanScheduler.armNext(this)
 
         val widget = getSharedPreferences("prayer_widget_options", MODE_PRIVATE)
         if (widget.getBoolean("steps", false) &&
@@ -115,8 +126,5 @@ class MainActivity: FlutterActivity() {
                 // The user can restart tracking from widget settings.
             }
         }
-
-        // تغيير لون شريط الحالة Status Bar
-        window.statusBarColor = Color.parseColor("#6CD3B9")
     }
 }

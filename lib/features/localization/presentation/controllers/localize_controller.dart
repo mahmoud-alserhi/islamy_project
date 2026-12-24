@@ -56,9 +56,10 @@ class LocalizeController extends GetxController {
       await _prefs.changeLanguage(codeLang);
       await Get.updateLocale(Locale(codeLang));
       await _syncWidgetLanguage(codeLang);
-      if (prayerService.schedule != null) {
-        unawaited(prayerService.refresh());
-      }
+      // Alerts and widgets carry text, so they follow the new language too.
+      unawaited(prayerService.schedule != null
+          ? prayerService.refresh()
+          : prayerService.alertsChanged());
     } catch (e) {
       Get.snackbar(
         'Error'.tr,

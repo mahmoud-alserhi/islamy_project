@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:islamy/core/constants/icons/app_icons.dart';
+import 'package:islamy/core/themes/color_resource.dart';
 import 'package:islamy/core/widgets/readable_content.dart';
 import 'package:islamy/core/analytics/product_analytics.dart';
 import '../../../../core/prayer/prayer_service.dart';
-import '../../../../core/prayer/adhan_notifications.dart';
+import '../../../../core/prayer/adhan_plan.dart';
+import '../../../../core/prayer/city_picker.dart';
 import '../../../../core/prayer/prayer_alert_settings.dart';
+import 'adhan_settings_page.dart';
 import 'prayer_widget_settings_page.dart';
 
 class PrayerTimesPage extends StatefulWidget {
@@ -32,6 +35,9 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
         PrayerCalculationMethod.dubai => ar ? 'دبي' : 'Dubai',
         PrayerCalculationMethod.karachi => ar ? 'كراتشي' : 'Karachi',
       };
+  void _openAlerts(BuildContext context) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const AdhanSettingsPage()));
+
   @override
   void initState() {
     super.initState();
@@ -61,14 +67,19 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
       appBar: AppBar(
         title: Text(ar ? 'مواقيت الصلاة' : 'Prayer Times'),
         actions: [
+          IconButton(
+            tooltip: ar ? 'الأذان والتنبيهات' : 'Adhan and alerts',
+            icon: Icon(AppIcons.notifications),
+            onPressed: () => _openAlerts(context),
+          ),
           PopupMenuButton<String>(
             tooltip: ar ? 'خيارات الصلاة' : 'Prayer options',
             icon: Icon(AppIcons.more),
             onSelected: (value) {
               if (value == 'city') {
-                _chooseCity(context, ar);
+                showCityPicker(context);
               } else if (value == 'alerts') {
-                _alerts(context, ar);
+                _openAlerts(context);
               } else if (value == 'method') {
                 _chooseCalculationMethod(context, ar);
               } else {
@@ -96,7 +107,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
         ],
       ),
       body: AnimatedBuilder(
-          animation: prayerService,
+          animation: Listenable.merge([prayerService, prayerAlertSettings]),
           builder: (context, _) {
             final schedule = prayerService.schedule;
             if (schedule == null) {
@@ -140,8 +151,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                                                 .colorScheme
                                                 .primary
                                                 .withValues(alpha: .1),
-                                            child: Icon(
-                                                AppIcons.location,
+                                            child: Icon(AppIcons.location,
                                                 size: 35,
                                                 color: Theme.of(context)
                                                     .colorScheme
@@ -203,7 +213,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                                                 minimumSize:
                                                     const Size(44, 48)),
                                             onPressed: () =>
-                                                _chooseCity(context, ar),
+                                                showCityPicker(context),
                                             child: Text(ar
                                                 ? 'اختيار مدينة'
                                                 : 'Choose a city')),
@@ -251,6 +261,10 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                 ),
               ),
               const SizedBox(height: 20),
+              if (!prayerAlertSettings.dailyAdhan) ...[
+                _AdhanOffCard(arabic: ar),
+                const SizedBox(height: 16),
+              ],
               ...schedule.entries.map((entry) {
                 final next = identical(entry, nextPrayer);
                 return Card(
@@ -280,6 +294,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                           final marker = next
                               ? Icon(Icons.circle, size: 9, color: color)
                               : const SizedBox.shrink();
+                          final bell = _bell(entry, ar);
                           final stacked =
                               MediaQuery.textScalerOf(context).scale(18) > 26 ||
                                   constraints.maxWidth < 230;
@@ -292,6 +307,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                                     const SizedBox(width: 16),
                                     Expanded(child: name),
                                     marker,
+                                    if (bell != null) bell,
                                   ]),
                                   const SizedBox(height: 8),
                                   Align(
@@ -306,6 +322,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                             marker,
                             const SizedBox(width: 8),
                             time,
+                            if (bell != null) bell,
                           ]);
                         })));
               }),
@@ -316,6 +333,27 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                       color: Theme.of(context).textTheme.bodyMedium?.color)),
             ]));
           }),
+    );
+  }
+
+  /// Silences or restores one prayer without opening the settings.
+  Widget? _bell(PrayerEntry entry, bool ar) {
+    if (!entry.adhan || !prayerAlertSettings.dailyAdhan) return null;
+    final slot = PrayerSlot.values.firstWhere((slot) => slot.en == entry.en);
+    final on = prayerAlertSettings.isPrayerEnabled(slot);
+    return IconButton(
+      tooltip: ar
+          ? (on ? 'إسكات أذان ${slot.ar}' : 'تشغيل أذان ${slot.ar}')
+          : (on ? 'Silence ${slot.en} adhan' : 'Turn on ${slot.en} adhan'),
+      visualDensity: VisualDensity.compact,
+      color: on
+          ? Theme.of(context).colorScheme.primary
+          : Theme.of(context).colorScheme.onSurfaceVariant,
+      icon: Icon(on ? Icons.volume_up_outlined : Icons.volume_off_outlined),
+      onPressed: () async {
+        await prayerAlertSettings.setPrayerEnabled(slot, !on);
+        await prayerService.alertsChanged();
+      },
     );
   }
 
@@ -352,148 +390,45 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
       ),
     );
   }
+}
 
-  Future<void> _chooseCity(BuildContext context, bool ar) async {
-    await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        builder: (sheetContext) => SafeArea(
-                child: ListView(
-              shrinkWrap: true,
-              children: [
-                ListTile(
-                    title: Text(ar
-                        ? 'موقع الجهاز تلقائياً'
-                        : 'Automatic device location'),
-                    leading: Icon(AppIcons.myLocation),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      prayerService.chooseCity(null);
-                      ProductAnalytics.instance
-                          .track(ProductEvent.prayerCityChanged);
-                    }),
-                ...List.generate(
-                    prayerCities.length,
-                    (index) => ListTile(
-                          title: Text(ar
-                              ? prayerCities[index].ar
-                              : prayerCities[index].en),
-                          onTap: () {
-                            Navigator.pop(sheetContext);
-                            prayerService.chooseCity(index);
-                            ProductAnalytics.instance
-                                .track(ProductEvent.prayerCityChanged);
-                          },
-                        )),
-              ],
-            )));
-  }
+class _AdhanOffCard extends StatelessWidget {
+  const _AdhanOffCard({required this.arabic});
+  final bool arabic;
 
-  Future<void> _alerts(BuildContext context, bool ar) async {
-    await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        builder: (sheetContext) => SafeArea(
-                child: AnimatedBuilder(
-              animation: prayerAlertSettings,
-              builder: (context, _) => ListView(shrinkWrap: true, children: [
-                Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(ar ? 'تنبيهات الصلاة' : 'Prayer alerts',
-                        style: Theme.of(context).textTheme.titleLarge)),
-                Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                        ar
-                            ? 'تُجدَّد التنبيهات للأيام السبعة القادمة عند فتح التطبيق. افتحه كل أسبوع لاستمرار التنبيهات.'
-                            : 'Alerts are renewed for the next seven days when you open the app. Open it weekly to keep them active.',
-                        style: Theme.of(context).textTheme.bodyMedium)),
-                SwitchListTile(
-                    title: Text(ar ? 'الأذان اليومي' : 'Daily Adhan'),
-                    subtitle: Text(ar
-                        ? 'تنبيه عند دخول أوقات الصلوات الخمس'
-                        : 'Alerts for the five daily prayers'),
-                    value: prayerAlertSettings.dailyAdhan,
-                    onChanged: (value) => _setAlert(value,
-                        prayerAlertSettings.setDailyAdhan, sheetContext, ar)),
-                SwitchListTile(
-                    title: Text(ar ? 'تذكير صلاة الضحى' : 'Duha reminder'),
-                    subtitle: Text(ar
-                        ? 'بعد الشروق بـ25 دقيقة، بدون صوت'
-                        : '25 minutes after sunrise, silent'),
-                    value: prayerAlertSettings.duha,
-                    onChanged: (value) => _setAlert(
-                        value, prayerAlertSettings.setDuha, sheetContext, ar)),
-                SwitchListTile(
-                    title:
-                        Text(ar ? 'تذكير قيام الليل' : 'Night prayer reminder'),
-                    subtitle: Text(ar ? 'بدون صوت' : 'Silent reminder'),
-                    value: prayerAlertSettings.qiyam,
-                    onChanged: (value) => _setAlert(
-                        value, prayerAlertSettings.setQiyam, sheetContext, ar)),
-                ListTile(
-                    title: Text(ar ? 'موعد قيام الليل' : 'Night prayer time'),
-                    trailing: Text(
-                        '${prayerAlertSettings.qiyamHour.toString().padLeft(2, '0')}:${prayerAlertSettings.qiyamMinute.toString().padLeft(2, '0')}'),
-                    onTap: () async {
-                      final time = await showTimePicker(
-                          context: sheetContext,
-                          initialTime: TimeOfDay(
-                              hour: prayerAlertSettings.qiyamHour,
-                              minute: prayerAlertSettings.qiyamMinute));
-                      if (time != null) {
-                        await prayerAlertSettings.setQiyamTime(
-                            time.hour, time.minute);
-                        await prayerService.refresh();
-                      }
-                    }),
-                SwitchListTile(
-                    title: Text(ar ? 'الأذان الأول للفجر' : 'First Fajr Adhan'),
-                    subtitle:
-                        Text(ar ? 'تنبيه أذان قصير' : 'Short Adhan alert'),
-                    value: prayerAlertSettings.firstFajr,
-                    onChanged: (value) => _setAlert(value,
-                        prayerAlertSettings.setFirstFajr, sheetContext, ar)),
-                ListTile(
-                    title: Text(ar ? 'قبل الفجر بـ' : 'Before Fajr'),
-                    trailing: DropdownButton<int>(
-                        value: prayerAlertSettings.firstFajrLeadMinutes,
-                        items: [30, 45, 60, 90]
-                            .map((minutes) => DropdownMenuItem(
-                                value: minutes,
-                                child: Text(
-                                    ar ? '$minutes دقيقة' : '$minutes min')))
-                            .toList(),
-                        onChanged: (value) async {
-                          if (value != null) {
-                            await prayerAlertSettings.setFirstFajrLead(value);
-                            await prayerService.refresh();
-                          }
-                        })),
-              ]),
-            )));
-  }
-
-  Future<void> _setAlert(bool value, Future<void> Function(bool) save,
-      BuildContext sheetContext, bool ar) async {
-    if (value) {
-      try {
-        if (!await AdhanNotifications.requestAlertsPermission()) {
-          if (sheetContext.mounted) {
-            ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(
-                content: Text(ar
-                    ? 'اسمح بإشعارات إسلامي من إعدادات الجهاز لتفعيل التنبيه.'
-                    : 'Allow Islamy notifications in device settings to enable alerts.')));
-          }
-          return;
-        }
-      } catch (error) {
-        debugPrint('Notification permission failed: $error');
-        return;
-      }
-    }
-    await save(value);
-    await prayerService.refresh();
-    ProductAnalytics.instance.track(ProductEvent.prayerAlertChanged);
-  }
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: ColorResource.secondary.withValues(alpha: .14),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(arabic ? 'الأذان متوقف' : 'The adhan is off',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(
+              arabic
+                  ? 'فعّله ليرن في وقت كل صلاة، حتى والتطبيق مغلق.'
+                  : 'Turn it on to hear it at each prayer, even with the app closed.',
+              style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(64, 46)),
+            onPressed: () async {
+              if (await changeAlert(
+                      context, true, prayerAlertSettings.setDailyAdhan) &&
+                  context.mounted) {
+                await Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => const AdhanSettingsPage()));
+              }
+            },
+            icon: Icon(AppIcons.notifications),
+            label: Text(arabic ? 'تفعيل الأذان' : 'Turn on the adhan'),
+          ),
+        ]),
+      );
 }

@@ -9,6 +9,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:islamy/core/constants/icons/app_icons.dart';
 import 'package:islamy/core/widgets/readable_content.dart';
+import 'package:islamy/features/khatma/khatma_plan.dart';
 import 'package:islamy/core/widgets/app_disclosure_indicator.dart';
 import 'package:islamy/core/analytics/product_analytics.dart';
 
@@ -183,7 +184,10 @@ class _MushafReaderState extends State<MushafReader> {
           as Map<String, dynamic>);
 
   Future<void> change(int index) async {
+    final left = page;
     setState(() => page = index + 1);
+    // Turning forward means the page was read, which moves the khatma plan.
+    if (page == left + 1) unawaited(khatmaPlan.pageTurned(left));
     ProductAnalytics.instance.track(ProductEvent.mushafPageViewed);
     for (final neighbor in [page - 1, page + 1]) {
       if (neighbor >= 1 && neighbor <= 604 && mounted) {
@@ -195,6 +199,8 @@ class _MushafReaderState extends State<MushafReader> {
 
   @override
   void dispose() {
+    // The last page has nothing after it to turn to.
+    if (page == mushafPages) unawaited(khatmaPlan.pageTurned(page));
     controller.dispose();
     super.dispose();
   }

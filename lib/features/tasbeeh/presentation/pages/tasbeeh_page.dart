@@ -127,7 +127,8 @@ class TasbeehPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     final muted = Theme.of(context).textTheme.bodyMedium?.color;
-    final ringSize = MediaQuery.textScalerOf(context).scale(200).clamp(200.0, 320.0);
+    final ringSize =
+        MediaQuery.textScalerOf(context).scale(200).clamp(200.0, 320.0);
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
@@ -218,9 +219,9 @@ class TasbeehPage extends StatelessWidget {
                                               heightFactor: 1,
                                               child: AppText(
                                                 text: label,
-                                                style: AppText.bodyMedium(
-                                                        context)
-                                                    .copyWith(
+                                                style:
+                                                    AppText.bodyMedium(context)
+                                                        .copyWith(
                                                   color: selected
                                                       ? Theme.of(context)
                                                           .colorScheme

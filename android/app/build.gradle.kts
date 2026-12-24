@@ -22,6 +22,10 @@ android {
         jvmTarget = JavaVersion.VERSION_11.toString()
     }
 
+    // Recordings that may not be redistributed live here, outside version
+    // control. The app falls back to the bundled adhan when it is absent.
+    sourceSets.getByName("main").res.srcDir("src/privateAudio/res")
+
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.mahmoudalserhi.islamy"

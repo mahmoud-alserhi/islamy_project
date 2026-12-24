@@ -20,6 +20,10 @@ class ColorResource {
   static const primaryDarkMode = Color(0xFF83D6B7);
   static const secondary = Color(0xFFC39248);
   static const accent = Color(0xFFF4E8CC);
+  static const onAccent = Color(0xFF4A3914);
+  static const accentDark = Color(0xFF3B3420);
+  static const outline = Color(0xFF7F8D84);
+  static const outlineDark = Color(0xFF7E9086);
   static const success = Color(0xFF24845B);
   static const error = Color(0xFFB84040);
   static const background = Color(0xFFF6F8F5);

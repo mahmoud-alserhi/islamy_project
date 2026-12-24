@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:async';
 import 'package:adhan_dart/adhan_dart.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
@@ -10,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'adhan_notifications.dart';
+import 'adhan_plan.dart';
 import 'prayer_alert_settings.dart';
 
 class PrayerCity {
@@ -30,6 +32,37 @@ const prayerCities = <PrayerCity>[
   PrayerCity('إسطنبول', 'Istanbul', 41.0082, 28.9784, 'Europe/Istanbul'),
   PrayerCity('لندن', 'London', 51.5072, -0.1276, 'Europe/London'),
   PrayerCity('نيويورك', 'New York', 40.7128, -74.0060, 'America/New_York'),
+  // Stored by index: add new cities at the end.
+  PrayerCity('غزة', 'Gaza', 31.5017, 34.4668, 'Asia/Gaza'),
+  PrayerCity('خان يونس', 'Khan Yunis', 31.3462, 34.3063, 'Asia/Gaza'),
+  PrayerCity('رام الله', 'Ramallah', 31.9038, 35.2034, 'Asia/Hebron'),
+  PrayerCity('نابلس', 'Nablus', 32.2211, 35.2544, 'Asia/Hebron'),
+  PrayerCity('الخليل', 'Hebron', 31.5326, 35.0998, 'Asia/Hebron'),
+  PrayerCity('جدة', 'Jeddah', 21.4858, 39.1925, 'Asia/Riyadh'),
+  PrayerCity('الدمام', 'Dammam', 26.4207, 50.0888, 'Asia/Riyadh'),
+  PrayerCity('الدوحة', 'Doha', 25.2854, 51.5310, 'Asia/Qatar'),
+  PrayerCity('الكويت', 'Kuwait City', 29.3759, 47.9774, 'Asia/Kuwait'),
+  PrayerCity('المنامة', 'Manama', 26.2285, 50.5860, 'Asia/Bahrain'),
+  PrayerCity('مسقط', 'Muscat', 23.5880, 58.3829, 'Asia/Muscat'),
+  PrayerCity('أبوظبي', 'Abu Dhabi', 24.4539, 54.3773, 'Asia/Dubai'),
+  PrayerCity('صنعاء', "Sana'a", 15.3694, 44.1910, 'Asia/Aden'),
+  PrayerCity('بغداد', 'Baghdad', 33.3152, 44.3661, 'Asia/Baghdad'),
+  PrayerCity('دمشق', 'Damascus', 33.5138, 36.2765, 'Asia/Damascus'),
+  PrayerCity('بيروت', 'Beirut', 33.8938, 35.5018, 'Asia/Beirut'),
+  PrayerCity('الإسكندرية', 'Alexandria', 31.2001, 29.9187, 'Africa/Cairo'),
+  PrayerCity('الخرطوم', 'Khartoum', 15.5007, 32.5599, 'Africa/Khartoum'),
+  PrayerCity('طرابلس', 'Tripoli', 32.8872, 13.1913, 'Africa/Tripoli'),
+  PrayerCity('تونس', 'Tunis', 36.8065, 10.1815, 'Africa/Tunis'),
+  PrayerCity('الجزائر', 'Algiers', 36.7538, 3.0588, 'Africa/Algiers'),
+  PrayerCity(
+      'الدار البيضاء', 'Casablanca', 33.5731, -7.5898, 'Africa/Casablanca'),
+  PrayerCity('برلين', 'Berlin', 52.5200, 13.4050, 'Europe/Berlin'),
+  PrayerCity('باريس', 'Paris', 48.8566, 2.3522, 'Europe/Paris'),
+  PrayerCity(
+      'كوالالمبور', 'Kuala Lumpur', 3.1390, 101.6869, 'Asia/Kuala_Lumpur'),
+  PrayerCity('جاكرتا', 'Jakarta', -6.2088, 106.8456, 'Asia/Jakarta'),
+  PrayerCity('كراتشي', 'Karachi', 24.8607, 67.0011, 'Asia/Karachi'),
+  PrayerCity('تورنتو', 'Toronto', 43.6532, -79.3832, 'America/Toronto'),
 ];
 
 enum PrayerCalculationMethod {
@@ -65,6 +98,11 @@ class PrayerSchedule {
   final tz.Location timezone;
   final bool deviceTimezone;
   final DateTime tomorrowFajr;
+
+  /// The calendar day at the prayer location.
+  DateTime localDate(DateTime now) =>
+      deviceTimezone ? now.toLocal() : tz.TZDateTime.from(now, timezone);
+
   bool isForDate(DateTime now) {
     final currentDate =
         deviceTimezone ? now.toLocal() : tz.TZDateTime.from(now, timezone);
@@ -148,6 +186,9 @@ class PrayerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   PrayerSchedule? schedule;
+
+  /// Where the current times are for; the Qiblah direction uses it too.
+  AlertPlace? place;
   String? error;
   PrayerLocationIssue? locationIssue;
   int? manualCity;
@@ -171,6 +212,8 @@ class PrayerService extends ChangeNotifier with WidgetsBindingObserver {
             storedCity < prayerCities.length
         ? storedCity
         : null;
+    unawaited(AdhanNotifications.clearLegacyAndroidAlerts().catchError(
+        (Object error) => debugPrint('Old alerts were not cleared: $error')));
     await refresh(requestLocationPermission: false);
     _initialized = true;
   }
@@ -193,113 +236,144 @@ class PrayerService extends ChangeNotifier with WidgetsBindingObserver {
     await refresh();
   }
 
-  Future<void> refresh(
-      {bool requestLocationPermission = false,
-      bool requestNotificationPermission = false}) async {
+  /// Rebuilds the times and re-plans every alert.
+  ///
+  /// A known location is used at once, so slow or missing GPS never leaves the
+  /// user without prayer times or without an adhan.
+  Future<void> refresh({bool requestLocationPermission = false}) async {
     locationIssue = null;
-    final alertsEnabled = prayerAlertSettings.dailyAdhan ||
-        prayerAlertSettings.duha ||
-        prayerAlertSettings.qiyam ||
-        prayerAlertSettings.firstFajr;
-    try {
-      if (!alertsEnabled) {
-        await AdhanNotifications.clearPending();
-      } else if (requestNotificationPermission) {
-        await AdhanNotifications.initialize(requestPermission: true);
-      }
-    } catch (notificationError) {
-      debugPrint('Adhan notification setup failed: $notificationError');
+    final city = manualCity;
+    if (city != null) {
+      final chosen = prayerCities[city];
+      await _apply(
+          AlertPlace(chosen.latitude, chosen.longitude,
+              tz.getLocation(chosen.timezone),
+              deviceTimezone: false),
+          chosen.ar,
+          chosen.en);
+      return;
     }
+    final prefs = await SharedPreferences.getInstance();
+    final latitude = prefs.getDouble('last_latitude');
+    final longitude = prefs.getDouble('last_longitude');
+    final known = latitude != null && longitude != null;
+    if (known) await _applyDevice(latitude, longitude);
     try {
-      double latitude, longitude;
-      String nameAr, nameEn;
-      tz.Location zone;
-      final deviceTimezone = manualCity == null;
-      if (manualCity != null) {
-        final city = prayerCities[manualCity!];
-        latitude = city.latitude;
-        longitude = city.longitude;
-        nameAr = city.ar;
-        nameEn = city.en;
-        zone = tz.getLocation(city.timezone);
-      } else {
-        final enabled = await Geolocator.isLocationServiceEnabled();
-        if (!enabled) {
-          locationIssue = PrayerLocationIssue.servicesDisabled;
-          throw StateError('Location service is disabled');
-        }
-        var permission = await Geolocator.checkPermission();
-        if (permission == LocationPermission.denied &&
-            requestLocationPermission) {
-          permission = await Geolocator.requestPermission();
-        }
-        if (permission == LocationPermission.denied ||
-            permission == LocationPermission.deniedForever) {
-          locationIssue = permission == LocationPermission.deniedForever
-              ? PrayerLocationIssue.permissionPermanentlyDenied
-              : PrayerLocationIssue.permissionDenied;
-          throw StateError('Location permission was denied');
-        }
-        final position = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-                accuracy: LocationAccuracy.medium,
-                timeLimit: Duration(seconds: 15)));
-        latitude = position.latitude;
-        longitude = position.longitude;
-        nameAr = 'موقعي الحالي';
-        nameEn = 'Current location';
-        zone = tz.local;
+      final position = await _locate(requestLocationPermission);
+      if (manualCity != null) return;
+      // A few hundred metres change nothing; only a real move is re-planned.
+      if (known &&
+          Geolocator.distanceBetween(
+                  latitude, longitude, position.latitude, position.longitude) <
+              1000) {
+        return;
       }
-      final date = deviceTimezone ? DateTime.now() : tz.TZDateTime.now(zone);
-      final parameters = calculationMethod.parameters;
-      final times = PrayerTimes(
-          coordinates: Coordinates(latitude, longitude),
-          date: date,
-          calculationParameters: parameters);
-      final tomorrow = deviceTimezone
-          ? DateTime(date.year, date.month, date.day + 1)
-          : tz.TZDateTime(zone, date.year, date.month, date.day + 1);
-      final tomorrowFajr = PrayerTimes(
-        coordinates: Coordinates(latitude, longitude),
-        date: tomorrow,
-        calculationParameters: parameters,
-      ).fajr;
-      schedule = PrayerSchedule([
-        PrayerEntry('الفجر', 'Fajr', times.fajr),
-        PrayerEntry('الشروق', 'Sunrise', times.sunrise, adhan: false),
-        PrayerEntry('الظهر', 'Dhuhr', times.dhuhr),
-        PrayerEntry('العصر', 'Asr', times.asr),
-        PrayerEntry('المغرب', 'Maghrib', times.maghrib),
-        PrayerEntry('العشاء', 'Isha', times.isha),
-      ], nameAr, nameEn, zone, deviceTimezone, tomorrowFajr);
-      _lastNextPrayerTime = schedule!.next.time;
-      error = null;
-      notifyListeners();
-      await _updateWidget();
-      try {
-        if (alertsEnabled) {
-          await AdhanNotifications.schedule(
-            latitude: latitude,
-            longitude: longitude,
-            timezone: zone,
-            deviceTimezone: deviceTimezone,
-            arabic: (Get.locale ?? Get.deviceLocale)?.languageCode == 'ar',
-            dailyAdhan: prayerAlertSettings.dailyAdhan,
-            calculationParameters: parameters,
-          );
-        }
-      } catch (notificationError) {
-        debugPrint('Adhan notification scheduling failed: $notificationError');
-      }
+      await prefs.setDouble('last_latitude', position.latitude);
+      await prefs.setDouble('last_longitude', position.longitude);
+      await _applyDevice(position.latitude, position.longitude);
     } catch (exception) {
-      schedule = null;
-      _lastNextPrayerTime = null;
+      if (known) {
+        debugPrint('Using the last known location: $exception');
+        locationIssue = null;
+        return;
+      }
       locationIssue ??= PrayerLocationIssue.unavailable;
       error = exception.toString();
+      place = null;
+      schedule = null;
+      _lastNextPrayerTime = null;
       notifyListeners();
       await _updateWidget();
+      // Azkar and khatma reminders do not depend on a location.
+      await _planAlerts();
     }
   }
+
+  Future<void> _applyDevice(double latitude, double longitude) => _apply(
+      AlertPlace(latitude, longitude, tz.local, deviceTimezone: true),
+      'موقعي الحالي',
+      'Current location');
+
+  Future<Position> _locate(bool requestPermission) async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      locationIssue = PrayerLocationIssue.servicesDisabled;
+      throw StateError('Location service is disabled');
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied && requestPermission) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      locationIssue = permission == LocationPermission.deniedForever
+          ? PrayerLocationIssue.permissionPermanentlyDenied
+          : PrayerLocationIssue.permissionDenied;
+      throw StateError('Location permission was denied');
+    }
+    try {
+      return await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 15)));
+    } on TimeoutException {
+      // Indoors a fresh fix may never come; the city rarely changed since.
+      final last = await Geolocator.getLastKnownPosition();
+      if (last != null) return last;
+      rethrow;
+    }
+  }
+
+  Future<void> _apply(AlertPlace place, String nameAr, String nameEn) async {
+    final parameters = calculationMethod.parameters;
+    final now = _now();
+    final date = place.deviceTimezone
+        ? now.toLocal()
+        : tz.TZDateTime.from(now, place.timezone);
+    final tomorrow = place.deviceTimezone
+        ? DateTime(date.year, date.month, date.day + 1)
+        : tz.TZDateTime(place.timezone, date.year, date.month, date.day + 1);
+    PrayerTimes timesOn(DateTime day) => PrayerTimes(
+        coordinates: Coordinates(place.latitude, place.longitude),
+        date: day,
+        calculationParameters: parameters);
+    final times = timesOn(date);
+    this.place = place;
+    schedule = PrayerSchedule([
+      PrayerEntry('الفجر', 'Fajr', times.fajr),
+      PrayerEntry('الشروق', 'Sunrise', times.sunrise, adhan: false),
+      PrayerEntry('الظهر', 'Dhuhr', times.dhuhr),
+      PrayerEntry('العصر', 'Asr', times.asr),
+      PrayerEntry('المغرب', 'Maghrib', times.maghrib),
+      PrayerEntry('العشاء', 'Isha', times.isha),
+    ], nameAr, nameEn, place.timezone, place.deviceTimezone,
+        timesOn(tomorrow).fajr);
+    _lastNextPrayerTime = schedule!.nextAt(now).time;
+    error = null;
+    notifyListeners();
+    await _updateWidget();
+    await _planAlerts();
+  }
+
+  /// Sends the current plan to the phone. Call after any alert setting changes.
+  Future<void> _planAlerts() async {
+    try {
+      await AdhanNotifications.replaceAll(
+          planAlerts(
+            place: place,
+            parameters: calculationMethod.parameters,
+            settings: prayerAlertSettings,
+            arabic: (Get.locale ?? Get.deviceLocale)?.languageCode == 'ar',
+            now: DateTime.now(),
+          ),
+          prayerAlertSettings);
+    } on MissingPluginException {
+      // Desktop and tests have no alert engine.
+    } catch (notificationError) {
+      debugPrint('Alert planning failed: $notificationError');
+    }
+  }
+
+  Future<void> alertsChanged() => _planAlerts();
 
   Future<void> _updateWidget() async {
     final current = schedule;

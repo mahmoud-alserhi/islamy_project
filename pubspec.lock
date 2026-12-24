@@ -151,7 +151,7 @@ packages:
     source: sdk
     version: "0.0.0"
   flutter_compass_v2:
-    dependency: "direct overridden"
+    dependency: "direct main"
     description:
       path: "third_party/flutter_compass_v2"
       relative: true
@@ -218,13 +218,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.8"
-  flutter_qiblah:
-    dependency: "direct main"
-    description:
-      path: "third_party/flutter_qiblah"
-      relative: true
-    source: path
-    version: "3.2.0"
   flutter_screenutil:
     dependency: "direct main"
     description:
@@ -711,14 +704,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.4"
-  stream_transform:
-    dependency: transitive
-    description:
-      name: stream_transform
-      sha256: ad47125e588cfd37a9a7f86c7d6356dde8dfe89d071d293f80ca9e9273a33871
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.1.1"
   string_scanner:
     dependency: transitive
     description:

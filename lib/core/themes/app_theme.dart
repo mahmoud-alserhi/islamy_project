@@ -74,6 +74,10 @@ class AppTheme {
       surfaceContainerHighest: ColorResource.background,
       onSurface: ColorResource.black,
       onSurfaceVariant: ColorResource.mediumGray,
+      secondaryContainer: ColorResource.accent,
+      onSecondaryContainer: ColorResource.onAccent,
+      outline: ColorResource.outline,
+      outlineVariant: ColorResource.lightGray,
     ),
   );
 
@@ -135,6 +139,10 @@ class AppTheme {
       surfaceContainerHighest: ColorResource.cardBackgroundDark,
       onSurface: ColorResource.white,
       onSurfaceVariant: ColorResource.mediumGrayDark,
+      secondaryContainer: ColorResource.accentDark,
+      onSecondaryContainer: ColorResource.accent,
+      outline: ColorResource.outlineDark,
+      outlineVariant: ColorResource.borderGrayDark,
     ),
   );
 }

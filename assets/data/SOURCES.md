@@ -23,7 +23,16 @@
 - Compact illustrated mushaf page images are from
   https://github.com/Miftah-Fentaw/Quran-Images (MIT; see `quran/page_images/LICENSE`).
   The source credits GovarJabbar/Quran-PNG as the high-resolution origin.
-- Adhan recording: user-supplied `naser-alkatamy.mp3` on 2026-10-28.
-  Its SHA-256 is `F96B3A43D53ABA19E8D48B77EA675D8840A585D107ADA65315B82602488CB3FD`.
-  Android uses the complete recording. iOS uses a 29-second CAF excerpt
-  because custom notification sounds must be shorter than 30 seconds.
+- Adhan recordings: this repository bundles only the short `adhan_cc0` alert
+  (Android `res/raw`, iOS `Runner`).
+- Private builds may add a full recording at
+  `android/app/src/privateAudio/res/raw/adhan_qatami.mp3`. The folder is ignored
+  by git because no redistribution licence is on file: get written permission
+  from the rights holder before publishing a build that contains it. Without the
+  file the app hides that voice and uses the bundled alert.
+  Current local file: the user-supplied `naser-alkatamy.mp3` of 2026-10-28,
+  SHA-256 `F96B3A43D53ABA19E8D48B77EA675D8840A585D107ADA65315B82602488CB3FD`.
+- Short adhkar in `lib/features/azkar/data/dhikr_strip.dart` are widely narrated
+  phrases. The Quranic ones are checked against the bundled text in
+  `test/daily_practice_test.dart`. Have a qualified reviewer read the list
+  before publishing.

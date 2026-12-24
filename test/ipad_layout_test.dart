@@ -15,6 +15,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('iPad landscape keeps primary lists readable', (tester) async {
+    await (FontLoader('Amiri')
+          ..addFont(rootBundle.load('assets/font/Amiri-Regular.ttf')))
+        .load();
     final avenir = FontLoader('Avenir')
       ..addFont(rootBundle.load('assets/font/AvenirLTStd-Medium.otf'))
       ..addFont(rootBundle.load('assets/font/AvenirLTStd-Heavy.otf'));

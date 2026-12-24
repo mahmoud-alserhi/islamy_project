@@ -1,279 +1,372 @@
+import 'dart:async';
 import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_qiblah/flutter_qiblah.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
+import 'package:islamy/core/analytics/product_analytics.dart';
 import 'package:islamy/core/constants/icons/app_icons.dart';
+import 'package:islamy/core/prayer/city_picker.dart';
 import 'package:islamy/core/prayer/prayer_service.dart';
 import 'package:islamy/core/themes/color_resource.dart';
-import 'package:islamy/core/analytics/product_analytics.dart';
+import 'package:islamy/core/widgets/readable_content.dart';
 
-String qiblahGuidance(double qiblah, bool arabic) {
-  final offset = ((qiblah + 180) % 360) - 180;
-  final degrees = offset.abs().round();
-  if (degrees < 5) return arabic ? 'أنت متجه نحو القبلة' : 'Facing Qiblah';
-  return arabic
-      ? 'أدر الهاتف ${offset < 0 ? 'مع' : 'عكس'} عقارب الساعة $degrees درجة'
-      : 'Turn $degrees degrees ${offset < 0 ? 'clockwise' : 'counterclockwise'}';
-}
+import '../../domain/qibla.dart';
+import '../widgets/qibla_dial.dart';
 
-double qiblahBearing(double latitude, double longitude) {
-  const kaabaLatitude = 21.4225;
-  const kaabaLongitude = 39.8262;
-  final from = latitude * pi / 180;
-  final to = kaabaLatitude * pi / 180;
-  final difference = (kaabaLongitude - longitude) * pi / 180;
-  final y = sin(difference) * cos(to);
-  final x = cos(from) * sin(to) - sin(from) * cos(to) * cos(difference);
-  return (atan2(y, x) * 180 / pi + 360) % 360;
-}
+export '../../domain/qibla.dart' show qiblahBearing, qiblahGuidance;
+
+typedef HeadingSource = Stream<Heading> Function(
+    double latitude, double longitude);
 
 class QiblaScreen extends StatefulWidget {
-  const QiblaScreen({super.key});
+  const QiblaScreen({super.key, this.headings = trueHeadings});
+  final HeadingSource headings;
+
   @override
   State<QiblaScreen> createState() => _QiblaScreenState();
 }
 
-class _QiblaScreenState extends State<QiblaScreen> with WidgetsBindingObserver {
-  bool hasVibrated = false;
-  Future<double>? fallbackBearing;
-  late Future<LocationStatus> locationStatus =
-      FlutterQiblah.checkLocationStatus();
+class _QiblaScreenState extends State<QiblaScreen>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  /// Phones without a compass stay silent, so stop waiting after this.
+  static const _sensorPatience = Duration(seconds: 4);
+
+  StreamSubscription<Heading>? _headings;
+  Timer? _patience;
+  late final Ticker _ticker;
+  Duration _lastFrame = Duration.zero;
+
+  double? _latitude, _longitude;
+  double _target = 0;
+  double? _shown;
+  bool _reliable = true;
+  DateTime? _unreliableSince;
+  bool _noSensor = false;
+  bool _aligned = false;
+  bool _locating = false;
 
   @override
   void initState() {
     super.initState();
+    _ticker = createTicker(_ease);
     ProductAnalytics.instance.track(ProductEvent.qiblahOpened);
     WidgetsBinding.instance.addObserver(this);
+    prayerService.addListener(_placeChanged);
+    _placeChanged();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    FlutterQiblah().dispose();
+    prayerService.removeListener(_placeChanged);
+    _patience?.cancel();
+    _headings?.cancel();
+    _ticker.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) recheckLocation();
+    if (state == AppLifecycleState.resumed && _latitude != null) _listen();
+    if (state == AppLifecycleState.paused) {
+      _headings?.cancel();
+      _ticker.stop();
+    }
   }
 
-  void recheckLocation() {
+  void _placeChanged() {
+    final place = prayerService.place;
+    if (place == null ||
+        (place.latitude == _latitude && place.longitude == _longitude)) {
+      return;
+    }
     setState(() {
-      locationStatus = FlutterQiblah.checkLocationStatus();
-      fallbackBearing = null;
+      _latitude = place.latitude;
+      _longitude = place.longitude;
+    });
+    _listen();
+  }
+
+  void _listen() {
+    _headings?.cancel();
+    _patience?.cancel();
+    _patience = Timer(_sensorPatience, () {
+      if (mounted && _shown == null) setState(() => _noSensor = true);
+    });
+    _headings = widget.headings(_latitude!, _longitude!).listen(_onHeading,
+        onError: (Object _) {
+      if (mounted) setState(() => _noSensor = true);
     });
   }
 
-  Future<double> _loadFallbackBearing() async {
-    final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.medium,
-            timeLimit: Duration(seconds: 10)));
-    return qiblahBearing(position.latitude, position.longitude);
+  void _onHeading(Heading heading) {
+    _target = heading.degrees;
+    // Sensors report a brief low accuracy at start, so wait before asking
+    // the user to calibrate.
+    if (heading.reliable) {
+      _unreliableSince = null;
+    } else {
+      _unreliableSince ??= DateTime.now();
+    }
+    final reliable = _unreliableSince == null ||
+        DateTime.now().difference(_unreliableSince!) <
+            const Duration(milliseconds: 1500);
+    if (_shown == null || reliable != _reliable) {
+      setState(() {
+        _noSensor = false;
+        _shown ??= _target;
+        _reliable = reliable;
+      });
+      _checkAlignment();
+    }
+    if (!_ticker.isActive) {
+      _lastFrame = Duration.zero;
+      _ticker.start();
+    }
   }
 
-  Widget _staticBearing(bool ar) => FutureBuilder<double>(
-        future: fallbackBearing ??= _loadFallbackBearing(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
-                child: Text(ar
-                    ? 'تعذّر حساب الاتجاه من الموقع الحالي.'
-                    : 'Could not calculate direction from the current location.'));
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final degrees = snapshot.data!.round();
-          return Center(
-              child: SingleChildScrollView(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(AppIcons.qiblah,
-                size: 56, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 12),
-            Text('$degrees°', style: Theme.of(context).textTheme.headlineLarge),
-            Text(
-                ar
-                    ? 'اتجاه القبلة من الشمال الحقيقي. استخدم بوصلة الجهاز؛ الاتجاه هنا لا يتتبع دوران الهاتف.'
-                    : 'Qiblah bearing from true north. Use a compass; this reading does not follow phone rotation.',
-                textAlign: TextAlign.center),
-          ])));
-        },
-      );
+  /// Follows the sensor smoothly the short way round, so the dial neither
+  /// jitters nor spins when the heading crosses north.
+  void _ease(Duration elapsed) {
+    final seconds = (elapsed - _lastFrame).inMicroseconds / 1e6;
+    _lastFrame = elapsed;
+    final shown = _shown;
+    if (shown == null) return;
+    final turn = shortestTurn(shown, _target);
+    if (turn.abs() < .05) {
+      _ticker.stop();
+      return;
+    }
+    setState(
+        () => _shown = (shown + turn * (1 - exp(-seconds / .12)) + 360) % 360);
+    _checkAlignment();
+  }
 
-  Widget compassAccess(bool ar) => FutureBuilder<LocationStatus>(
-        future: locationStatus,
-        builder: (context, status) {
-          if (status.hasError) {
-            return Center(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(
-                  ar ? 'تعذّر التحقق من الموقع.' : 'Could not check location.'),
-              TextButton(
-                  onPressed: recheckLocation,
-                  child: Text(ar ? 'إعادة المحاولة' : 'Try again')),
-            ]));
-          }
-          if (!status.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final issue = status.data!;
-          if (!issue.enabled ||
-              issue.status == LocationPermission.denied ||
-              issue.status == LocationPermission.deniedForever) {
-            return Center(
-                child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                    ar
-                        ? 'تحتاج البوصلة إلى الموقع لتحديد اتجاه القبلة.'
-                        : 'The compass needs location to find Qiblah.',
-                    textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: () async {
-                    if (!issue.enabled) {
-                      await Geolocator.openLocationSettings();
-                    } else if (issue.status ==
-                        LocationPermission.deniedForever) {
-                      await Geolocator.openAppSettings();
-                    } else {
-                      await FlutterQiblah.requestPermissions();
-                    }
-                    if (mounted) recheckLocation();
-                  },
-                  child: Text(ar
-                      ? (issue.status == LocationPermission.denied
-                          ? 'السماح بالموقع'
-                          : 'فتح الإعدادات')
-                      : (issue.status == LocationPermission.denied
-                          ? 'Allow location'
-                          : 'Open Settings')),
-                ),
-              ],
-            ));
-          }
-          return compass(ar);
-        },
-      );
+  void _checkAlignment() {
+    final offset = shortestTurn(_shown!, _bearing).abs();
+    // A wider exit keeps the state from flickering at the edge.
+    final aligned = offset < (_aligned ? qiblahTolerance + 2 : qiblahTolerance);
+    if (aligned == _aligned) return;
+    setState(() => _aligned = aligned);
+    if (aligned) HapticFeedback.mediumImpact();
+  }
 
-  Widget compass(bool ar) => StreamBuilder<QiblahDirection>(
-      stream: FlutterQiblah.qiblahStream,
-      builder: (context, snapshot) {
-        final accent = Theme.of(context).colorScheme.primary;
-        if (snapshot.hasError) {
-          return _staticBearing(ar);
-        }
-        if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final direction = snapshot.data!;
-        final offset = ((direction.qiblah + 180) % 360) - 180;
-        final guidance = qiblahGuidance(direction.qiblah, ar);
-        if (offset.abs() < 5 && !hasVibrated) {
-          hasVibrated = true;
-          WidgetsBinding.instance
-              .addPostFrameCallback((_) => HapticFeedback.selectionClick());
-        } else if (offset.abs() > 7) {
-          hasVibrated = false;
-        }
-        return Semantics(
-            label: ar ? 'اتجاه القبلة' : 'Qiblah direction',
-            value: guidance,
-            child: ExcludeSemantics(
-                child: Center(
-                    child: Stack(alignment: Alignment.center, children: [
-              Container(
-                  width: 278,
-                  height: 278,
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Theme.of(context).colorScheme.surface,
-                      border: Border.all(
-                          color: Theme.of(context).dividerColor, width: 2))),
-              Transform.rotate(
-                  angle: -direction.qiblah * pi / 180,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.navigation_rounded, size: 78, color: accent),
-                    const SizedBox(height: 48),
-                  ])),
-              Container(
-                  width: 70,
-                  height: 70,
-                  decoration: const BoxDecoration(
-                      color: ColorResource.primary, shape: BoxShape.circle),
-                  child: const Icon(Icons.mosque_rounded,
-                      color: Colors.white, size: 32)),
-            ]))));
-      });
+  double get _bearing => qiblahBearing(_latitude!, _longitude!);
+
+  Future<void> _useLocation() async {
+    setState(() => _locating = true);
+    final issue = prayerService.locationIssue;
+    if (issue == PrayerLocationIssue.servicesDisabled) {
+      await Geolocator.openLocationSettings();
+    } else if (issue == PrayerLocationIssue.permissionPermanentlyDenied) {
+      await Geolocator.openAppSettings();
+    } else {
+      await prayerService.chooseCity(null);
+    }
+    if (mounted) setState(() => _locating = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final ar = Get.locale?.languageCode == 'ar';
     return Scaffold(
       appBar: AppBar(title: Text(ar ? 'اتجاه القبلة' : 'Qiblah direction')),
       body: SafeArea(
-          child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-              children: [
-            AnimatedBuilder(
-                animation: prayerService,
-                builder: (context, _) {
-                  final schedule = prayerService.schedule;
-                  final next = schedule?.next;
-                  return Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                          color: ColorResource.primary,
-                          borderRadius: BorderRadius.circular(22)),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(ar ? 'الصلاة القادمة' : 'Next prayer',
-                                style:
-                                    const TextStyle(color: Color(0xFFD7E9DE))),
-                            const SizedBox(height: 6),
-                            Text(
-                                next == null
-                                    ? (ar
-                                        ? 'حدّد موقعك من صفحة الصلاة'
-                                        : 'Set your location in Prayer')
-                                    : '${ar ? next.ar : next.en}  ${schedule!.format(next.time)}',
-                                style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 25,
-                                    fontWeight: FontWeight.w700)),
-                            if (schedule != null) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                  ar
-                                      ? schedule.locationAr
-                                      : schedule.locationEn,
-                                  style: const TextStyle(
-                                      color: Color(0xFFD7E9DE))),
-                            ],
-                          ]));
-                }),
-            const SizedBox(height: 28),
-            Text(
-                ar
-                    ? 'أدر هاتفك باتجاه الكعبة'
-                    : 'Turn your phone toward the Kaaba',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 26),
-            SizedBox(height: 300, child: compassAccess(ar)),
-            const SizedBox(height: 18),
-            Text(
-                ar
-                    ? 'عند توفر البوصلة ستشعر باهتزاز خفيف عند محاذاة القبلة'
-                    : 'When the compass is available, a gentle vibration confirms alignment',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium),
-          ])),
+          child: ReadableContent(
+              maxWidth: 520,
+              child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                  children:
+                      _latitude == null ? _needsPlace(ar) : _compass(ar)))),
     );
+  }
+
+  List<Widget> _needsPlace(bool ar) {
+    final text = Theme.of(context).textTheme;
+    return [
+      const SizedBox(height: 40),
+      Icon(AppIcons.location,
+          size: 52, color: Theme.of(context).colorScheme.primary),
+      const SizedBox(height: 20),
+      Text(ar ? 'أين أنت الآن؟' : 'Where are you?',
+          textAlign: TextAlign.center,
+          style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      Text(
+          ar
+              ? 'نحتاج موقعك أو مدينتك لحساب اتجاه الكعبة.'
+              : 'Your location or city is needed to find the Kaaba.',
+          textAlign: TextAlign.center,
+          style: text.bodyMedium),
+      const SizedBox(height: 24),
+      FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+          onPressed: _locating ? null : _useLocation,
+          icon: _locating
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : Icon(AppIcons.myLocation),
+          label: Text(ar ? 'استخدم موقعي' : 'Use my location')),
+      TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(44, 48)),
+          onPressed: () => showCityPicker(context),
+          child: Text(ar ? 'اختيار مدينة' : 'Choose a city')),
+    ];
+  }
+
+  List<Widget> _compass(bool ar) {
+    final colors = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    final shown = _shown;
+    final live = shown != null && !_noSensor;
+    final heading = live ? shown : 0.0;
+    final turn = shortestTurn(heading, _bearing);
+    final guidance = qiblahGuidance(-turn, ar);
+    final degrees = turn.abs().round();
+
+    final Widget status;
+    if (_noSensor) {
+      status = _message(
+          Icons.explore_off_outlined,
+          ar ? 'لا توجد بوصلة في هذا الهاتف' : 'This phone has no compass',
+          ar
+              ? 'اتجه نحو ${compassPoint(_bearing, ar)} (${_bearing.round()}° من الشمال). الدائرة هنا ثابتة وأعلاها الشمال.'
+              : 'Face ${compassPoint(_bearing, ar)} (${_bearing.round()}° from north). The dial is fixed with north at the top.');
+    } else if (!live) {
+      status = SizedBox(
+          height: 64,
+          child: Center(
+              child: Text(ar ? 'نقرأ البوصلة…' : 'Reading the compass…',
+                  style: text.titleMedium)));
+    } else {
+      status = AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        constraints: const BoxConstraints(minHeight: 64),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        decoration: BoxDecoration(
+            color: _aligned ? ColorResource.primary : colors.surface,
+            borderRadius: BorderRadius.circular(18)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(
+              _aligned
+                  ? AppIcons.selected
+                  // Physical directions: never mirrored in Arabic.
+                  : turn > 0
+                      ? Icons.rotate_right_rounded
+                      : Icons.rotate_left_rounded,
+              textDirection: TextDirection.ltr,
+              size: 28,
+              color: _aligned ? Colors.white : ColorResource.secondary),
+          const SizedBox(width: 12),
+          Flexible(
+              child: Text(
+                  _aligned
+                      ? guidance
+                      : ar
+                          ? 'أدر الهاتف ${turn > 0 ? 'يمينًا' : 'يسارًا'} $degrees°'
+                          : 'Turn ${turn > 0 ? 'right' : 'left'} $degrees°',
+                  textAlign: TextAlign.center,
+                  style: text.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: _aligned ? Colors.white : null))),
+        ]),
+      );
+    }
+
+    final schedule = prayerService.schedule;
+    final distance = kaabaDistance(_latitude!, _longitude!).round();
+    return [
+      Semantics(
+          liveRegion: _aligned,
+          label: ar ? 'اتجاه القبلة' : 'Qiblah direction',
+          value: live ? guidance : null,
+          child: ExcludeSemantics(excluding: live, child: status)),
+      const SizedBox(height: 22),
+      ExcludeSemantics(
+          child: Center(
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: QiblaDial(
+                      heading: heading,
+                      bearing: _bearing,
+                      aligned: live && _aligned,
+                      arabic: ar)))),
+      const SizedBox(height: 22),
+      if (live && !_reliable) ...[
+        _message(
+            Icons.all_inclusive_rounded,
+            ar ? 'البوصلة تحتاج معايرة' : 'The compass needs calibration',
+            ar
+                ? 'حرّك الهاتف في الهواء على شكل رقم 8 عدة مرات، بعيدًا عن المعادن والمغناطيس.'
+                : 'Move the phone in a figure 8 a few times, away from metal and magnets.'),
+        const SizedBox(height: 14),
+      ],
+      Row(children: [
+        Expanded(
+            child: _fact(ar ? 'زاوية القبلة' : 'Qiblah bearing',
+                '${_bearing.round()}°', compassPoint(_bearing, ar))),
+        Container(width: 1, height: 52, color: Theme.of(context).dividerColor),
+        Expanded(
+            child: _fact(
+                ar ? 'المسافة إلى الكعبة' : 'Distance to the Kaaba',
+                ar ? '$distance كم' : '$distance km',
+                schedule == null
+                    ? ''
+                    : ar
+                        ? schedule.locationAr
+                        : schedule.locationEn)),
+      ]),
+      const SizedBox(height: 18),
+      Text(
+          ar
+              ? 'ضع الهاتف مستويًا. يهتز عندما تتجه نحو الكعبة.'
+              : 'Hold the phone flat. It vibrates when you face the Kaaba.',
+          textAlign: TextAlign.center,
+          style: text.bodyMedium),
+      TextButton(
+          style: TextButton.styleFrom(minimumSize: const Size(44, 48)),
+          onPressed: () => showCityPicker(context),
+          child: Text(ar ? 'تغيير الموقع' : 'Change location')),
+    ];
+  }
+
+  Widget _fact(String label, String value, String detail) {
+    final text = Theme.of(context).textTheme;
+    return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Column(children: [
+          Text(label, textAlign: TextAlign.center, style: text.bodySmall),
+          const SizedBox(height: 4),
+          Text(value,
+              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          Text(detail, textAlign: TextAlign.center, style: text.bodySmall),
+        ]));
+  }
+
+  Widget _message(IconData icon, String title, String body) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: ColorResource.secondary.withValues(alpha: .14),
+            borderRadius: BorderRadius.circular(16)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, color: ColorResource.secondary, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text(title,
+                    style: text.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                Text(body, style: text.bodyMedium),
+              ])),
+        ]));
   }
 }

@@ -10,7 +10,8 @@ import android.provider.Settings
 
 class UnlockReminderBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED &&
+            intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val prefs = context.getSharedPreferences("unlock_reminders", Context.MODE_PRIVATE)
         if (prefs.getBoolean("enabled", false) &&
             (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(context))) {

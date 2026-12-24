@@ -17,6 +17,8 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final fonts = [
+      FontLoader('Amiri')
+        ..addFont(rootBundle.load('assets/font/Amiri-Regular.ttf')),
       FontLoader('Avenir')
         ..addFont(rootBundle.load('assets/font/AvenirLTStd-Medium.otf'))
         ..addFont(rootBundle.load('assets/font/AvenirLTStd-Heavy.otf')),

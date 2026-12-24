@@ -22,6 +22,8 @@ void main() {
     expect(counter, findsWidgets);
     expect(tester.getSize(find.byType(FilledButton).first).height,
         greaterThanOrEqualTo(44));
+    await tester.ensureVisible(find.byType(FilledButton).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(FilledButton).first);
     await tester.pumpAndSettle();
     expect(find.text('1 / 1'), findsWidgets);
@@ -39,6 +41,8 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('After Prayer'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byType(FilledButton).first);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(FilledButton).first);
     await tester.pumpAndSettle();
