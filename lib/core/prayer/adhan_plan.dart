@@ -116,7 +116,7 @@ List<PlannedAlert> planAlerts({
                 AlertKind.beforePrayer,
                 time.subtract(Duration(minutes: lead)),
                 t('اقتربت صلاة ${slot.ar}', '${slot.en} is near'),
-                t('بقي $lead دقيقة، استعدّ للصلاة',
+                t('بقي $lead ${lead <= 10 ? 'دقائق' : 'دقيقة'}، استعدّ للصلاة',
                     '$lead minutes left, get ready to pray'));
           }
         }

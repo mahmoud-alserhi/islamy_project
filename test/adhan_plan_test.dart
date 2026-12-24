@@ -13,8 +13,8 @@ import 'package:timezone/timezone.dart' as tz;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   tzdata.initializeTimeZones();
-  final gaza = AlertPlace(
-      31.5017, 34.4668, tz.getLocation('Asia/Gaza'), deviceTimezone: false);
+  final gaza = AlertPlace(31.5017, 34.4668, tz.getLocation('Asia/Gaza'),
+      deviceTimezone: false);
   // Friday.
   final now = DateTime.utc(2026, 12, 25, 0, 30);
 
@@ -66,6 +66,17 @@ void main() {
     final adhan = alerts.firstWhere((alert) => alert.adhan);
     expect(reminder.adhan, isFalse);
     expect(adhan.time.difference(reminder.time), const Duration(minutes: 10));
+  });
+
+  test('the pre-prayer reminder counts minutes in correct Arabic', () async {
+    await settings.setDailyAdhan(true);
+    String body() => plan(place: gaza)
+        .firstWhere((alert) => alert.kind == AlertKind.beforePrayer)
+        .body;
+    await settings.setPreReminder(5);
+    expect(body(), contains('5 دقائق'));
+    await settings.setPreReminder(15);
+    expect(body(), contains('15 دقيقة'));
   });
 
   test('azkar and Friday reminders work before a city is chosen', () async {

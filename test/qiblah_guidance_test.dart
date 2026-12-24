@@ -41,12 +41,12 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(const MethodChannel('islamy/adhan'),
         (call) async => call.method == 'declination' ? 5.0 : null);
-    messenger.setMockStreamHandler(
-        const EventChannel('hemanthraj/flutter_compass'),
-        MockStreamHandler.inline(onListen: (_, sink) {
-          sink.success(<double>[358, 0, 15]);
-          sink.success(<double>[100, 0, 45]);
-        }));
+    messenger
+        .setMockStreamHandler(const EventChannel('hemanthraj/flutter_compass'),
+            MockStreamHandler.inline(onListen: (_, sink) {
+      sink.success(<double>[358, 0, 15]);
+      sink.success(<double>[100, 0, 45]);
+    }));
     final headings = await trueHeadings(31.5, 34.4).take(2).toList();
     expect(headings.first.degrees, closeTo(3, .001));
     expect(headings.first.reliable, isTrue);
@@ -65,8 +65,8 @@ void main() {
           31.7683, 35.2137, tz.getLocation('Asia/Jerusalem'),
           deviceTimezone: false);
       haptics.clear();
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform, (call) async {
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
         if (call.method == 'HapticFeedback.vibrate') {
           haptics.add(call.arguments as String?);
         }
@@ -89,7 +89,7 @@ void main() {
       await open(tester);
       headings.add(const Heading(100));
       await tester.pumpAndSettle();
-      expect(find.text('أدر الهاتف يمينًا 57°'), findsOneWidget);
+      expect(find.text('أدر الهاتف يمينًا \u206657°\u2069'), findsOneWidget);
       expect(dial(tester).aligned, isFalse);
 
       headings.add(const Heading(157));
@@ -102,7 +102,7 @@ void main() {
 
       headings.add(const Heading(200));
       await tester.pumpAndSettle();
-      expect(find.text('أدر الهاتف يسارًا 43°'), findsOneWidget);
+      expect(find.text('أدر الهاتف يسارًا \u206643°\u2069'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 

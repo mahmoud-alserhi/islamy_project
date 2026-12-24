@@ -21,6 +21,9 @@ export '../../domain/qibla.dart' show qiblahBearing, qiblahGuidance;
 typedef HeadingSource = Stream<Heading> Function(
     double latitude, double longitude);
 
+/// Isolated as left-to-right, or the sign jumps before the number in Arabic.
+String _degrees(int value) => '\u2066$value°\u2069';
+
 class QiblaScreen extends StatefulWidget {
   const QiblaScreen({super.key, this.headings = trueHeadings});
   final HeadingSource headings;
@@ -234,7 +237,7 @@ class _QiblaScreenState extends State<QiblaScreen>
           Icons.explore_off_outlined,
           ar ? 'لا توجد بوصلة في هذا الهاتف' : 'This phone has no compass',
           ar
-              ? 'اتجه نحو ${compassPoint(_bearing, ar)} (${_bearing.round()}° من الشمال). الدائرة هنا ثابتة وأعلاها الشمال.'
+              ? 'اتجه نحو ${compassPoint(_bearing, ar)} (${_degrees(_bearing.round())} من الشمال). الدائرة هنا ثابتة وأعلاها الشمال.'
               : 'Face ${compassPoint(_bearing, ar)} (${_bearing.round()}° from north). The dial is fixed with north at the top.');
     } else if (!live) {
       status = SizedBox(
@@ -267,7 +270,7 @@ class _QiblaScreenState extends State<QiblaScreen>
                   _aligned
                       ? guidance
                       : ar
-                          ? 'أدر الهاتف ${turn > 0 ? 'يمينًا' : 'يسارًا'} $degrees°'
+                          ? 'أدر الهاتف ${turn > 0 ? 'يمينًا' : 'يسارًا'} ${_degrees(degrees)}'
                           : 'Turn ${turn > 0 ? 'right' : 'left'} $degrees°',
                   textAlign: TextAlign.center,
                   style: text.titleLarge?.copyWith(

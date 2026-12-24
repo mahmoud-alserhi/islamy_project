@@ -20,6 +20,7 @@ class QiblaDial extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final dark = colors.brightness == Brightness.dark;
     return AspectRatio(
       aspectRatio: 1,
       child: CustomPaint(
@@ -32,6 +33,7 @@ class QiblaDial extends StatelessWidget {
           ink: colors.onSurface,
           quiet: colors.onSurfaceVariant,
           accent: colors.primary,
+          north: dark ? const Color(0xFFF0958C) : ColorResource.error,
           line: Theme.of(context).dividerColor,
           textStyle: Theme.of(context).textTheme.titleMedium!,
         ),
@@ -50,13 +52,14 @@ class _DialPainter extends CustomPainter {
     required this.ink,
     required this.quiet,
     required this.accent,
+    required this.north,
     required this.line,
     required this.textStyle,
   });
 
   final double heading, bearing;
   final bool aligned, arabic;
-  final Color surface, ink, quiet, accent, line;
+  final Color surface, ink, quiet, accent, north, line;
   final TextStyle textStyle;
 
   @override
@@ -115,14 +118,13 @@ class _DialPainter extends CustomPainter {
     for (var i = 0; i < 4; i++) {
       // The needle would cross a letter that shares its direction.
       if ((((i * 90 - bearing + 540) % 360) - 180).abs() < 14) continue;
-      final north = i == 0;
       final label = TextPainter(
         text: TextSpan(
             text: letters[i],
             style: textStyle.copyWith(
                 fontSize: size.width * .062,
                 fontWeight: FontWeight.w700,
-                color: north ? ColorResource.error : ink)),
+                color: i == 0 ? north : ink)),
         textDirection: arabic ? TextDirection.rtl : TextDirection.ltr,
       )..layout();
       label.paint(
@@ -162,7 +164,9 @@ class _DialPainter extends CustomPainter {
   }
 
   void _kaaba(Canvas canvas, Offset centre, double side) {
-    canvas.drawCircle(centre, side * .82, Paint()..color = surface);
+    // Ivory in both themes, or the black cube would sink into a dark dial.
+    canvas.drawCircle(
+        centre, side * .82, Paint()..color = ColorResource.accent);
     canvas.drawCircle(
         centre,
         side * .82,
