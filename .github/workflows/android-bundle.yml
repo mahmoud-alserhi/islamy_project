@@ -1,0 +1,26 @@
+name: Android bundle
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.44.0'
+          cache: true
+      - name: Build
+        run: flutter build appbundle --release
+      # Signed with a throwaway debug key: this proves the build, it is not for upload.
+      - name: Check size, permissions and recordings
+        shell: bash
+        run: python3 tool/verify_store_bundle.py | tee -a "$GITHUB_STEP_SUMMARY"

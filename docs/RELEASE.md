@@ -25,6 +25,8 @@ These need the owner. Nobody else can settle them.
    flutter build appbundle --release
    ```
 
+   Then check it with `python tool/verify_store_bundle.py`. GitHub runs the same build and check on every push. If the build runs out of memory, close Chrome and other large programs first.
+
    With the Al-Qatami permission in hand, use `flutter build appbundle --release --android-project-arg=licensedAudio=true`.
 
 4. Upload `build/app/outputs/bundle/release/app-release.aab` to the internal testing track first.

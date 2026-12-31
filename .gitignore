@@ -53,3 +53,7 @@ app.*.map.json
 
 # Recordings without redistribution rights stay on this machine.
 /android/app/src/privateAudio/
+
+.kotlin/
+hs_err_pid*.log
+replay_pid*.log
