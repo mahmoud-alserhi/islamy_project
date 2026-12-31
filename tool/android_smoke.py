@@ -29,7 +29,7 @@ def find(text: str, seconds: int = 40):
     until = time.time() + seconds
     while time.time() < until:
         for node in re.findall(r"<node [^>]*>", screen()):
-            words = " ".join(re.findall(r'(?:text|content-desc|hint)="([^"]*)"', node))
+            words = " ".join(re.findall(r'(?:text|content-desc|class)="([^"]*)"', node))
             box = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
             if text in words and box:
                 left, top, right, bottom = map(int, box.groups())
@@ -78,7 +78,7 @@ def main() -> None:
     back()
 
     tap("Mushaf")
-    tap("Surah, verse or page number")
+    tap("android.widget.EditText")  # The dump leaves out hint text.
     adb("shell", "input", "text", "ever-living")
     find("Verses:")
     adb("shell", "input", "keyevent", "111")  # Escape closes the keyboard.
