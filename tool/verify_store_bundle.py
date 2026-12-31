@@ -22,7 +22,7 @@ def main(path: str) -> None:
             sizes[library.group(1) if library else "shared"] += item.compress_size
         manifest = bundle.read("base/manifest/AndroidManifest.xml")
         # The recording can also be renamed by resource shrinking, so size counts too.
-        sounds = [i for i in bundle.infolist() if i.filename.startswith("base/res/raw/")]
+        sounds = [i for i in bundle.infolist() if i.filename.startswith("base/res/") and i.filename.endswith((".mp3", ".ogg", ".wav"))]
     if b"android.permission.INTERNET" in manifest:
         raise SystemExit("The release must not ask for network access")
     if any(sound.file_size > 1_000_000 for sound in sounds):
