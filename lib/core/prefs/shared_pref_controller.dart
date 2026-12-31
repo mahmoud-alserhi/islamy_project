@@ -1,4 +1,3 @@
-
 import 'package:islamy/core/utils/enums.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -9,7 +8,6 @@ class SharedPrefController {
   late SharedPreferences _sharedPreferences;
 
   SharedPrefController._internal();
-
 
   factory SharedPrefController() {
     return _instance ??= SharedPrefController._internal();
@@ -38,5 +36,4 @@ class SharedPrefController {
   //Function To Read language
   String get language =>
       _sharedPreferences.getString(PrefKey.lang.toString()) ?? '';
-
 }

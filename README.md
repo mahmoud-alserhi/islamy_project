@@ -1,29 +1,54 @@
-# Islamy
+# إسلامي · Islamy
 
-A Flutter application project with authentication, a home experience, and localization modules.
+تطبيق مجاني يعمل دون إنترنت ودون إعلانات أو حساب: المصحف، ومواقيت الصلاة والأذان، والقبلة، والأذكار، والختمة، والتقويم الهجري. بالعربية والإنجليزية، على Android وiOS.
 
-## Project overview
+A free Quran, prayer and dhikr app that works offline, with no ads and no account. Arabic and English, for Android and iOS.
 
-The repository is organized into `auth`, `home`, `localization`, and onboarding features. It uses GetX for state management and includes assets for its visual identity.
+<p>
+  <img src="docs/images/home.png" width="200" alt="Home screen in Arabic">
+  <img src="docs/images/mushaf.png" width="200" alt="Mushaf reader">
+  <img src="docs/images/qibla.png" width="200" alt="Qiblah compass in dark mode">
+  <img src="docs/images/calendar.png" width="200" alt="Hijri calendar">
+</p>
 
-## Tech stack
+## What it does
 
-Flutter · Dart · GetX · HTTP · shared_preferences · flutter_svg
+- **Mushaf:** all 604 Madinah pages, verse search in everyday spelling, bookmarks, Tafsir Al-Muyassar and an English translation.
+- **Prayer times:** 17 calculation methods, Hanafi Asr, per-prayer minute changes, far-north rules and a 12 or 24-hour clock. Works from location or a chosen city.
+- **Adhan:** rings on time with the app closed on Android. On iOS it is a notification sound, which Apple limits to 30 seconds.
+- **Qiblah:** a compass that says when the phone needs calibrating.
+- **Daily practice:** khatma plan, prayer log, azkar, tasbeeh, and on Android an optional dhikr strip after unlocking.
+- **Hijri calendar:** Ramadan countdown, Eids, white days, and fasting and suhoor reminders.
+- **Widgets** for prayer times on both platforms.
 
-## Explore the code
+The release app has no network permission on Android. See the [privacy policy](web/privacy.html).
 
-- [Application entry point](lib/main.dart)
-- [Feature modules](lib/features)
-- [App assets](assets)
+## Run it
 
-## Run locally
-
-Use a Flutter version compatible with the Dart SDK range in [`pubspec.yaml`](pubspec.yaml), then run:
+Needs Flutter 3.44.0.
 
 ```bash
 flutter pub get
 flutter run
 ```
 
-This repository is a source code showcase. The images in `assets/` are in-app assets, not screenshots of the running application.
+## Check it
 
+```bash
+flutter analyze
+flutter test --exclude-tags golden
+flutter test --tags golden          # reference images are made on Windows
+python tool/verify_kfgqpc_mushaf.py # all Mushaf pages are intact
+```
+
+GitHub Actions runs these checks, then builds the iOS app and opens it on a simulator.
+
+## Publish it
+
+Follow [docs/RELEASE.md](docs/RELEASE.md). Store texts are in [docs/store/LISTING.md](docs/store/LISTING.md).
+
+## Sources and rights
+
+Text, images, fonts and recordings belong to their owners and have their own terms. Read [assets/data/SOURCES.md](assets/data/SOURCES.md), [third_party/MUSHAF_IMAGES.md](third_party/MUSHAF_IMAGES.md) and [third_party/ADHAN_AUDIO.md](third_party/ADHAN_AUDIO.md) before reusing anything. The code has no open-source licence yet.
+
+Found a mistake in a verse or a dhikr? Please [open an issue](https://github.com/mahmoud-alserhi/islamy_project/issues).

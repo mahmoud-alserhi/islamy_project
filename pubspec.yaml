@@ -1,7 +1,7 @@
 name: islamy
-description: A new Flutter project with Clean Architecture and GetX
+description: Offline Quran, prayer times, adhan, Qiblah and azkar in Arabic and English.
 
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -16,17 +16,29 @@ dependencies:
 #  flutter_native_splash: ^2.4.6
   # BASE
   flutter_screenutil: ^5.9.3
-  http: ^1.1.0
-  intl: ^0.19.0
-  device_info_plus: ^11.3.3
+  intl: ^0.20.0
   shared_preferences: ^2.5.2
   flutter_svg: ^2.0.5
+  cupertino_icons: ^1.0.9
   
   # STATE MANAGEMENT
   get: ^4.6.6
   get_storage: ^2.1.1
  
-  equatable: ^2.0.5
+
+  flutter_compass_v2: ^1.0.3
+  hijri: ^3.0.1
+  geolocator: ^14.0.2
+  adhan_dart: ^2.0.1
+  home_widget: ^0.10.0
+  flutter_local_notifications: ^22.3.3
+  timezone: ^0.11.2
+
+dependency_overrides:
+  home_widget:
+    path: third_party/home_widget
+  flutter_compass_v2:
+    path: third_party/flutter_compass_v2
   
 
 dev_dependencies:
@@ -56,12 +68,18 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
+    - assets/data/quran/page_starts.json
+    - assets/data/quran/chapters/ar/
+    - assets/data/quran/chapters/en/
+    - assets/data/quran/pages/
+    - assets/data/quran/page_images_kfgqpc/
+    - assets/data/quran/opening_pages/
+    - assets/data/tafseer/
+    - assets/data/azkar/
+    - assets/font/OFL.txt
 
   # Uncomment if you need these fonts
   fonts:
-     - family: Avenir
+     - family: Amiri
        fonts:
-         - asset: assets/font/AvenirLTStd-Heavy.otf
-           weight: 700  # Bold/heavy (FontWeight.w700)
-         - asset: assets/font/AvenirLTStd-Medium.otf
-           weight: 500  # Medium (FontWeight.w500)
+         - asset: assets/font/Amiri-Regular.ttf

@@ -32,6 +32,13 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/tmp/
+/test/failures/
+/third_party/legacy_audio/
+/third_party/legacy_fonts/
+/graphify-out/
+/android/build/
+**/ephemeral/
 
 # Symbolication related
 app.*.symbols
@@ -43,3 +50,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Recordings without redistribution rights stay on this machine.
+/android/app/src/privateAudio/
+
+.kotlin/
+hs_err_pid*.log
+replay_pid*.log

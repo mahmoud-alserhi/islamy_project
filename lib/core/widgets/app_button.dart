@@ -88,7 +88,7 @@ class AppButton extends StatelessWidget {
           textColor: ColorResource.white,
           textWeight: FontWeight.w700,
           shadow: BoxShadow(
-            color: ColorResource.primary.withOpacity(0.2),
+            color: ColorResource.primary.withValues(alpha: 0.2),
             offset: const Offset(0, 4),
             blurRadius: 12,
           ),
@@ -103,7 +103,7 @@ class AppButton extends StatelessWidget {
           borderColor: ColorResource.borderGray,
           darkBorderColor: ColorResource.borderGrayDark,
           shadow: BoxShadow(
-            color: ColorResource.shadowGray.withOpacity(0.1),
+            color: ColorResource.shadowGray.withValues(alpha: 0.1),
             offset: const Offset(0, 16),
             blurRadius: 40,
           ),
