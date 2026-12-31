@@ -26,6 +26,12 @@ class PrayerAlertSettings extends ChangeNotifier {
   bool sleepAzkar = false;
   bool fridayKahf = false;
   bool khatmaReminder = false;
+
+  /// The evening before Mondays, Thursdays, white days, Arafah and Ashura.
+  bool fasting = false;
+
+  /// Forty-five minutes before Fajr, in Ramadan only.
+  bool suhoor = false;
   int khatmaHour = 20;
   int khatmaMinute = 0;
 
@@ -38,7 +44,9 @@ class PrayerAlertSettings extends ChangeNotifier {
       eveningAzkar ||
       sleepAzkar ||
       fridayKahf ||
-      khatmaReminder;
+      khatmaReminder ||
+      fasting ||
+      suhoor;
 
   bool isPrayerEnabled(PrayerSlot slot) => !_mutedPrayers.contains(slot);
 
@@ -65,6 +73,8 @@ class PrayerAlertSettings extends ChangeNotifier {
     sleepAzkar = prefs.getBool('alert_sleep_azkar') ?? false;
     fridayKahf = prefs.getBool('alert_friday_kahf') ?? false;
     khatmaReminder = prefs.getBool('alert_khatma') ?? false;
+    fasting = prefs.getBool('alert_fasting') ?? false;
+    suhoor = prefs.getBool('alert_suhoor') ?? false;
     khatmaHour = prefs.getInt('alert_khatma_hour') ?? 20;
     khatmaMinute = prefs.getInt('alert_khatma_minute') ?? 0;
     notifyListeners();
@@ -96,6 +106,10 @@ class PrayerAlertSettings extends ChangeNotifier {
       _saveBool('alert_friday_kahf', fridayKahf = value);
   Future<void> setKhatmaReminder(bool value) =>
       _saveBool('alert_khatma', khatmaReminder = value);
+  Future<void> setFasting(bool value) =>
+      _saveBool('alert_fasting', fasting = value);
+  Future<void> setSuhoor(bool value) =>
+      _saveBool('alert_suhoor', suhoor = value);
   Future<void> setRingInSilentMode(bool value) =>
       _saveBool('alert_ring_in_silent', ringInSilentMode = value);
   Future<void> setPreReminder(int minutes) =>

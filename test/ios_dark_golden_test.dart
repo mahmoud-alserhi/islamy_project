@@ -12,6 +12,8 @@ import 'package:islamy/features/home/presentation/controllers/home_controller.da
 import 'package:islamy/features/home/presentation/pages/home_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/latin_font.dart';
+
 void main() {
   testWidgets('iPhone home keeps contrast in dark mode', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
@@ -19,11 +21,10 @@ void main() {
     final fonts = [
       FontLoader('Amiri')
         ..addFont(rootBundle.load('assets/font/Amiri-Regular.ttf')),
-      FontLoader('Avenir')
-        ..addFont(rootBundle.load('assets/font/AvenirLTStd-Medium.otf'))
-        ..addFont(rootBundle.load('assets/font/AvenirLTStd-Heavy.otf')),
+      latinFont(),
       FontLoader('packages/cupertino_icons/CupertinoIcons')
-        ..addFont(rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf')),
+        ..addFont(rootBundle
+            .load('packages/cupertino_icons/assets/CupertinoIcons.ttf')),
       FontLoader('MaterialIcons')
         ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf')),
     ];
@@ -42,15 +43,15 @@ void main() {
       builder: (_, child) => GetMaterialApp(
         theme: AppTheme.dark.copyWith(
           platform: TargetPlatform.iOS,
-          textTheme: AppTheme.dark.textTheme.apply(fontFamily: 'Avenir'),
+          textTheme: AppTheme.dark.textTheme.apply(fontFamily: 'Roboto'),
           primaryTextTheme:
-              AppTheme.dark.primaryTextTheme.apply(fontFamily: 'Avenir'),
+              AppTheme.dark.primaryTextTheme.apply(fontFamily: 'Roboto'),
         ),
         builder: (context, child) => CupertinoTheme(
           data: const CupertinoThemeData(
             brightness: Brightness.dark,
             textTheme: CupertinoTextThemeData(
-              tabLabelTextStyle: TextStyle(fontFamily: 'Avenir', fontSize: 10),
+              tabLabelTextStyle: TextStyle(fontFamily: 'Roboto', fontSize: 10),
             ),
           ),
           child: child!,
@@ -64,8 +65,8 @@ void main() {
     });
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
-    await expectLater(find.byType(HomePage),
-        matchesGoldenFile('goldens/ios_home_dark.png'));
+    await expectLater(
+        find.byType(HomePage), matchesGoldenFile('goldens/ios_home_dark.png'));
     debugDefaultTargetPlatformOverride = null;
     prayerService.dispose();
     Get.delete<HomeController>(force: true);

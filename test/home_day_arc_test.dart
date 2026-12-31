@@ -7,6 +7,8 @@ import 'package:islamy/features/home/presentation/widgets/day_arc.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'support/latin_font.dart';
+
 void main() {
   tzdata.initializeTimeZones();
   PrayerSchedule schedule() => PrayerSchedule(
@@ -48,19 +50,17 @@ void main() {
   });
 
   testWidgets('the day arc in Arabic', (tester) async {
-    final avenir = FontLoader('Avenir')
-      ..addFont(rootBundle.load('assets/font/AvenirLTStd-Medium.otf'))
-      ..addFont(rootBundle.load('assets/font/AvenirLTStd-Heavy.otf'));
+    final latin = latinFont();
     final amiri = FontLoader('Amiri')
       ..addFont(rootBundle.load('assets/font/Amiri-Regular.ttf'));
-    await Future.wait([avenir.load(), amiri.load()]);
+    await Future.wait([latin.load(), amiri.load()]);
     tester.view.physicalSize = const Size(393, 1240);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light.copyWith(
           textTheme: AppTheme.light.textTheme
-              .apply(fontFamily: 'Avenir', fontFamilyFallback: ['Amiri'])),
+              .apply(fontFamily: 'Roboto', fontFamilyFallback: ['Amiri'])),
       home: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(

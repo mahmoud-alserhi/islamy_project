@@ -10,6 +10,8 @@ import 'package:islamy/features/qiblahCompass/presentation/pages/q_new.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'support/latin_font.dart';
+
 void main() {
   tzdata.initializeTimeZones();
   // Created here so its clock does not belong to a single test.
@@ -17,14 +19,12 @@ void main() {
 
   Future<void> compass(
       WidgetTester tester, ThemeData theme, String name) async {
-    final avenir = FontLoader('Avenir')
-      ..addFont(rootBundle.load('assets/font/AvenirLTStd-Medium.otf'))
-      ..addFont(rootBundle.load('assets/font/AvenirLTStd-Heavy.otf'));
+    final latin = latinFont();
     final amiri = FontLoader('Amiri')
       ..addFont(rootBundle.load('assets/font/Amiri-Regular.ttf'));
     final icons = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await Future.wait([avenir.load(), amiri.load(), icons.load()]);
+    await Future.wait([latin.load(), amiri.load(), icons.load()]);
     tester.view.physicalSize = const Size(393, 780);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -40,7 +40,7 @@ void main() {
         locale: const Locale('ar'),
         theme: theme.copyWith(
             textTheme: theme.textTheme
-                .apply(fontFamily: 'Avenir', fontFamilyFallback: ['Amiri'])),
+                .apply(fontFamily: 'Roboto', fontFamilyFallback: ['Amiri'])),
         builder: (_, child) =>
             Directionality(textDirection: TextDirection.rtl, child: child!),
         home:

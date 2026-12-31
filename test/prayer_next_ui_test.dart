@@ -8,18 +8,18 @@ import 'package:islamy/core/themes/app_theme.dart';
 import 'package:islamy/features/prayer/presentation/pages/prayer_times_page.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import 'support/latin_font.dart';
+
 void main() {
   testWidgets('prayer page identifies tomorrow Fajr after the last prayer',
       (tester) async {
-    final avenir = FontLoader('Avenir')
-      ..addFont(rootBundle.load('assets/font/AvenirLTStd-Medium.otf'))
-      ..addFont(rootBundle.load('assets/font/AvenirLTStd-Heavy.otf'));
+    final latin = latinFont();
     final cupertino = FontLoader('packages/cupertino_icons/CupertinoIcons')
       ..addFont(rootBundle
           .load('packages/cupertino_icons/assets/CupertinoIcons.ttf'));
     final material = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await Future.wait([avenir.load(), material.load(), cupertino.load()]);
+    await Future.wait([latin.load(), material.load(), cupertino.load()]);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1;
@@ -48,9 +48,9 @@ void main() {
       locale: const Locale('en'),
       theme: AppTheme.light.copyWith(
         platform: TargetPlatform.iOS,
-        textTheme: AppTheme.light.textTheme.apply(fontFamily: 'Avenir'),
+        textTheme: AppTheme.light.textTheme.apply(fontFamily: 'Roboto'),
         primaryTextTheme:
-            AppTheme.light.primaryTextTheme.apply(fontFamily: 'Avenir'),
+            AppTheme.light.primaryTextTheme.apply(fontFamily: 'Roboto'),
       ),
       home: PrayerTimesPage(now: () => now),
     ));

@@ -1,7 +1,7 @@
 name: islamy
-description: A new Flutter project with Clean Architecture and GetX
+description: Offline Quran, prayer times, adhan, Qiblah and azkar in Arabic and English.
 
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -68,6 +68,7 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
+    - assets/data/quran/page_starts.json
     - assets/data/quran/chapters/ar/
     - assets/data/quran/chapters/en/
     - assets/data/quran/pages/
@@ -75,15 +76,10 @@ flutter:
     - assets/data/quran/opening_pages/
     - assets/data/tafseer/
     - assets/data/azkar/
+    - assets/font/OFL.txt
 
   # Uncomment if you need these fonts
   fonts:
      - family: Amiri
        fonts:
          - asset: assets/font/Amiri-Regular.ttf
-     - family: Avenir
-       fonts:
-         - asset: assets/font/AvenirLTStd-Heavy.otf
-           weight: 700  # Bold/heavy (FontWeight.w700)
-         - asset: assets/font/AvenirLTStd-Medium.otf
-           weight: 500  # Medium (FontWeight.w500)

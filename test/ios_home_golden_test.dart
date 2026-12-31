@@ -15,13 +15,13 @@ import 'package:islamy/features/prayer/presentation/pages/prayer_times_page.dart
 import 'package:islamy/features/profile/presentation/pages/profile_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/latin_font.dart';
+
 void main() {
   testWidgets('iPhone sized home layout', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    final avenir = FontLoader('Avenir')
-      ..addFont(rootBundle.load('assets/font/AvenirLTStd-Medium.otf'))
-      ..addFont(rootBundle.load('assets/font/AvenirLTStd-Heavy.otf'));
+    final latin = latinFont();
     final amiri = FontLoader('Amiri')
       ..addFont(rootBundle.load('assets/font/Amiri-Regular.ttf'));
     final cupertinoIcons = FontLoader('packages/cupertino_icons/CupertinoIcons')
@@ -30,7 +30,7 @@ void main() {
     final materialIcons = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await Future.wait([
-      avenir.load(),
+      latin.load(),
       amiri.load(),
       cupertinoIcons.load(),
       materialIcons.load(),
@@ -49,14 +49,14 @@ void main() {
       builder: (_, child) => GetMaterialApp(
         theme: AppTheme.light.copyWith(
           platform: TargetPlatform.iOS,
-          textTheme: AppTheme.light.textTheme.apply(fontFamily: 'Avenir'),
+          textTheme: AppTheme.light.textTheme.apply(fontFamily: 'Roboto'),
           primaryTextTheme:
-              AppTheme.light.primaryTextTheme.apply(fontFamily: 'Avenir'),
+              AppTheme.light.primaryTextTheme.apply(fontFamily: 'Roboto'),
         ),
         builder: (context, child) => CupertinoTheme(
           data: const CupertinoThemeData(
             textTheme: CupertinoTextThemeData(
-              tabLabelTextStyle: TextStyle(fontFamily: 'Avenir', fontSize: 10),
+              tabLabelTextStyle: TextStyle(fontFamily: 'Roboto', fontSize: 10),
             ),
           ),
           child: child!,

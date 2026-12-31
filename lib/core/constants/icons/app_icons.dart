@@ -24,10 +24,8 @@ abstract final class AppIcons {
       _pick(CupertinoIcons.location_fill, Icons.my_location);
   static IconData get settings =>
       _pick(CupertinoIcons.gear, Icons.settings_outlined);
-  static IconData get more =>
-      _pick(CupertinoIcons.ellipsis, Icons.more_horiz);
-  static IconData get check =>
-      _pick(CupertinoIcons.checkmark, Icons.check);
+  static IconData get more => _pick(CupertinoIcons.ellipsis, Icons.more_horiz);
+  static IconData get check => _pick(CupertinoIcons.checkmark, Icons.check);
   static IconData get selected =>
       _pick(CupertinoIcons.checkmark_circle_fill, Icons.check_circle_rounded);
   static IconData get sun =>
@@ -38,8 +36,7 @@ abstract final class AppIcons {
       _pick(CupertinoIcons.moon_stars, Icons.brightness_4_outlined);
   static IconData get bed =>
       _pick(CupertinoIcons.bed_double, Icons.bed_outlined);
-  static IconData get home =>
-      _pick(CupertinoIcons.house, Icons.home_outlined);
+  static IconData get home => _pick(CupertinoIcons.house, Icons.home_outlined);
   static IconData get travel =>
       _pick(CupertinoIcons.airplane, Icons.travel_explore_outlined);
   static IconData get water =>
@@ -54,14 +51,16 @@ abstract final class AppIcons {
       _pick(CupertinoIcons.info_circle, Icons.info_outline_rounded);
   static IconData get copy =>
       _pick(CupertinoIcons.doc_on_doc, Icons.copy_outlined);
-  static IconData get search =>
-      _pick(CupertinoIcons.search, Icons.search);
+  static IconData get search => _pick(CupertinoIcons.search, Icons.search);
   static IconData get bookmark =>
       _pick(CupertinoIcons.bookmark_fill, Icons.bookmark_rounded);
+  static IconData get bookmarkOutline =>
+      _pick(CupertinoIcons.bookmark, Icons.bookmark_border_rounded);
+  static IconData get calendar =>
+      _pick(CupertinoIcons.calendar, Icons.calendar_month_outlined);
   static IconData get commentary =>
       _pick(CupertinoIcons.text_alignleft, Icons.notes_rounded);
-  static IconData get add =>
-      _pick(CupertinoIcons.add, Icons.add);
+  static IconData get add => _pick(CupertinoIcons.add, Icons.add);
   static IconData get delete =>
       _pick(CupertinoIcons.delete, Icons.delete_outline);
   static IconData get addCircle =>

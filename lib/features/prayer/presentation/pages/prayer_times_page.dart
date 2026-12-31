@@ -11,6 +11,7 @@ import '../../../../core/prayer/adhan_plan.dart';
 import '../../../../core/prayer/city_picker.dart';
 import '../../../../core/prayer/prayer_alert_settings.dart';
 import 'adhan_settings_page.dart';
+import 'calculation_page.dart';
 import 'prayer_widget_settings_page.dart';
 
 class PrayerTimesPage extends StatefulWidget {
@@ -23,18 +24,9 @@ class PrayerTimesPage extends StatefulWidget {
 class _PrayerTimesPageState extends State<PrayerTimesPage>
     with WidgetsBindingObserver {
   DateTime _now() => widget.now?.call() ?? DateTime.now();
-  String _methodName(PrayerCalculationMethod method, bool ar) =>
-      switch (method) {
-        PrayerCalculationMethod.muslimWorldLeague =>
-          ar ? 'رابطة العالم الإسلامي' : 'Muslim World League',
-        PrayerCalculationMethod.ummAlQura => ar ? 'أم القرى' : 'Umm Al-Qura',
-        PrayerCalculationMethod.egyptian =>
-          ar ? 'الهيئة المصرية العامة للمساحة' : 'Egyptian Survey',
-        PrayerCalculationMethod.northAmerica =>
-          ar ? 'الجمعية الإسلامية لأمريكا الشمالية' : 'North America (ISNA)',
-        PrayerCalculationMethod.dubai => ar ? 'دبي' : 'Dubai',
-        PrayerCalculationMethod.karachi => ar ? 'كراتشي' : 'Karachi',
-      };
+  void _openCalculation(BuildContext context) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const CalculationPage()));
+
   void _openAlerts(BuildContext context) => Navigator.of(context)
       .push(MaterialPageRoute<void>(builder: (_) => const AdhanSettingsPage()));
 
@@ -81,7 +73,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
               } else if (value == 'alerts') {
                 _openAlerts(context);
               } else if (value == 'method') {
-                _chooseCalculationMethod(context, ar);
+                _openCalculation(context);
               } else {
                 ProductAnalytics.instance
                     .track(ProductEvent.prayerWidgetSettingsOpened);
@@ -98,7 +90,7 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                   child: Text(ar ? 'إعدادات التنبيه' : 'Alert settings')),
               PopupMenuItem(
                   value: 'method',
-                  child: Text(ar ? 'طريقة الحساب' : 'Calculation method')),
+                  child: Text(ar ? 'حساب المواقيت' : 'Prayer calculation')),
               PopupMenuItem(
                   value: 'widgets',
                   child: Text(ar ? 'خيارات الويدجت' : 'Widget options')),
@@ -326,11 +318,13 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
                           ]);
                         })));
               }),
-              Text(
-                  '${ar ? 'طريقة الحساب' : 'Method'}: ${_methodName(prayerService.calculationMethod, ar)}',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                      color: Theme.of(context).textTheme.bodyMedium?.color)),
+              TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(44, 48)),
+                onPressed: () => _openCalculation(context),
+                child: Text(
+                    '${ar ? 'طريقة الحساب' : 'Method'}: ${calculationMethodName(prayerService.calculationMethod, ar)}',
+                    textAlign: TextAlign.center),
+              ),
             ]));
           }),
     );
@@ -354,40 +348,6 @@ class _PrayerTimesPageState extends State<PrayerTimesPage>
         await prayerAlertSettings.setPrayerEnabled(slot, !on);
         await prayerService.alertsChanged();
       },
-    );
-  }
-
-  Future<void> _chooseCalculationMethod(BuildContext context, bool ar) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(
-              title:
-                  Text(ar ? 'طريقة حساب الصلاة' : 'Prayer calculation method'),
-              subtitle: Text(ar
-                  ? 'قد تختلف المواقيت بحسب الجهة المعتمدة في بلدك.'
-                  : 'Times can vary by the authority used in your region.'),
-            ),
-            for (final method in PrayerCalculationMethod.values)
-              ListTile(
-                title: Text(_methodName(method, ar)),
-                trailing: prayerService.calculationMethod == method
-                    ? Icon(AppIcons.check)
-                    : null,
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  prayerService.chooseCalculationMethod(method);
-                  ProductAnalytics.instance
-                      .track(ProductEvent.prayerCalculationChanged);
-                },
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

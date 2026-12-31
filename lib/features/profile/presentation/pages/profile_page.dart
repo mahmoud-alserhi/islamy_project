@@ -12,6 +12,8 @@ import 'package:islamy/features/localization/presentation/pages/change_language_
 import 'package:islamy/features/azkar/data/dhikr_strip.dart';
 import 'package:islamy/features/khatma/khatma_page.dart';
 import 'package:islamy/features/prayer/presentation/pages/adhan_settings_page.dart';
+import 'package:islamy/features/calendar/hijri_calendar_page.dart';
+import 'package:islamy/features/prayer/presentation/pages/calculation_page.dart';
 import 'package:islamy/features/qiblahCompass/presentation/pages/q_new.dart';
 
 class ProfilePage extends StatelessWidget {
@@ -67,9 +69,25 @@ class ProfilePage extends StatelessWidget {
           _item(
               context,
               ar ? 'الموقع ومواقيت الصلاة' : 'Location and prayer times',
-              ar ? 'المدينة وطريقة الحساب' : 'City and calculation method',
+              ar ? 'المدينة ومواقيت اليوم' : "City and today's times",
               AppIcons.location,
               () => Get.find<BottomNavController>().onItemTapped(2)),
+          _item(
+              context,
+              ar ? 'حساب المواقيت' : 'Prayer calculation',
+              ar
+                  ? 'المذهب وتعديل الدقائق ونظام الساعة'
+                  : 'School, minute changes and clock style',
+              AppIcons.settings,
+              () => Get.to(() => const CalculationPage())),
+          _item(
+              context,
+              ar ? 'التقويم الهجري' : 'Hijri calendar',
+              ar
+                  ? 'رمضان والأعياد والأيام البيض'
+                  : 'Ramadan, Eids and white days',
+              AppIcons.calendar,
+              () => Get.to(() => const HijriCalendarPage())),
           _item(
               context,
               ar ? 'الأذان والتنبيهات' : 'Adhan and alerts',
@@ -115,6 +133,20 @@ class ProfilePage extends StatelessWidget {
             ProductAnalytics.instance.track(ProductEvent.privacyOpened);
             Get.to(() => const PrivacyPage());
           }),
+          _item(
+              context,
+              ar ? 'التراخيص' : 'Licences',
+              ar
+                  ? 'المصادر والبرمجيات المفتوحة'
+                  : 'Content sources and open-source software',
+              AppIcons.copy,
+              () => showLicensePage(
+                  context: context,
+                  applicationName: ar ? 'إسلامي' : 'Islamy',
+                  applicationIcon: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Image.asset('assets/images/logoApp.png', height: 64),
+                  ))),
         ]),
         const SizedBox(height: 16),
       ])),

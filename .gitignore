@@ -35,6 +35,10 @@ migrate_working_dir/
 /tmp/
 /test/failures/
 /third_party/legacy_audio/
+/third_party/legacy_fonts/
+/graphify-out/
+/android/build/
+**/ephemeral/
 
 # Symbolication related
 app.*.symbols

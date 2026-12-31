@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:islamy/core/analytics/product_analytics.dart';
 import 'package:islamy/core/bottom_navigation_bar/presentation/controllers/bottom_nav_controller.dart';
 import 'package:islamy/core/constants/icons/app_icons.dart';
+import 'package:islamy/core/hijri/hijri_day.dart';
 import 'package:islamy/core/prayer/adhan_plan.dart';
 import 'package:islamy/core/prayer/prayer_alert_settings.dart';
 import 'package:islamy/core/prayer/prayer_log.dart';
@@ -13,6 +14,7 @@ import 'package:islamy/core/widgets/app_disclosure_indicator.dart';
 import 'package:islamy/core/widgets/readable_content.dart';
 import 'package:islamy/features/azkar/data/dhikr_strip.dart';
 import 'package:islamy/features/azkar/presentation/pages/azkar_page.dart';
+import 'package:islamy/features/calendar/hijri_calendar_page.dart';
 import 'package:islamy/features/khatma/khatma_page.dart';
 import 'package:islamy/features/khatma/khatma_plan.dart';
 import 'package:islamy/features/prayer/presentation/pages/adhan_settings_page.dart';
@@ -69,6 +71,10 @@ class HomePage extends GetView<HomeController> {
                 },
               ),
               const SizedBox(height: 14),
+              AnimatedBuilder(
+                animation: Listenable.merge([prayerService, hijriSettings]),
+                builder: (context, _) => _ramadan(ar),
+              ),
               _forNow(context, ar),
               AnimatedBuilder(
                 animation: khatmaPlan,
@@ -95,18 +101,22 @@ class HomePage extends GetView<HomeController> {
         Image.asset('assets/images/logoApp.png', width: 42, height: 42),
         const SizedBox(width: 10),
         Expanded(
-          child: Obx(() => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(controller.greetingFor(ar),
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w700)),
-                  Text(controller.hijriDateFor(ar),
-                      style: Theme.of(context).textTheme.bodyMedium),
-                ],
-              )),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => Get.to(() => const HijriCalendarPage()),
+            child: Obx(() => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(controller.greetingFor(ar),
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(controller.hijriDateFor(ar),
+                        style: Theme.of(context).textTheme.bodyMedium),
+                  ],
+                )),
+          ),
         ),
         IconButton(
             tooltip: ar ? 'اتجاه القبلة' : 'Qiblah',
@@ -152,6 +162,44 @@ class HomePage extends GetView<HomeController> {
           ),
         ),
       );
+
+  /// Counts down to Ramadan, then carries each day's suhoor and iftar.
+  Widget _ramadan(bool ar) {
+    final now = controller.now();
+    final today = HijriDay.of(now);
+    final String title, subtitle;
+    if (today.isRamadan) {
+      title = ar ? 'رمضان، اليوم ${today.day}' : 'Ramadan, day ${today.day}';
+      final schedule = prayerService.schedule;
+      String at(PrayerSlot slot) => schedule!.format(
+          schedule.entries.firstWhere((entry) => entry.en == slot.en).time);
+      subtitle = schedule == null
+          ? (ar ? 'تقبّل الله صيامك' : 'May your fast be accepted')
+          : ar
+              ? 'الإمساك ${at(PrayerSlot.fajr)}، الإفطار ${at(PrayerSlot.maghrib)}'
+              : 'Fast from ${at(PrayerSlot.fajr)} until ${at(PrayerSlot.maghrib)}';
+    } else {
+      final start = HijriOccasion.ramadan.nextFrom(now);
+      final days = daysBetween(now, start);
+      if (days > 45) return const SizedBox.shrink();
+      title = ar
+          ? 'رمضان ${inDaysText(days, true)}'
+          : 'Ramadan ${inDaysText(days, false).toLowerCase()}';
+      subtitle = ar
+          ? 'استعد له بختمة وصيام تطوع'
+          : 'Prepare with a khatma and voluntary fasts';
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: _Tile(
+        icon: AppIcons.moon,
+        gold: true,
+        title: title,
+        subtitle: subtitle,
+        onTap: () => Get.to(() => const HijriCalendarPage()),
+      ),
+    );
+  }
 
   /// What fits this hour: Al-Kahf on Friday, then the azkar of the moment.
   Widget _forNow(BuildContext context, bool ar) {

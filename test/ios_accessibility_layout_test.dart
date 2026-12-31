@@ -55,7 +55,8 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('Arabic tasbeeh fits a small iPhone with enlarged text', (tester) async {
+  testWidgets('Arabic tasbeeh fits a small iPhone with enlarged text',
+      (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(320, 568);
     tester.view.devicePixelRatio = 1;

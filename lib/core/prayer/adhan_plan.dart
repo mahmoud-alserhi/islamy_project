@@ -1,6 +1,7 @@
 import 'package:adhan_dart/adhan_dart.dart';
 import 'package:timezone/timezone.dart' as tz;
 
+import '../hijri/hijri_day.dart';
 import 'prayer_alert_settings.dart';
 
 /// Alerts are planned this far ahead, so the adhan keeps ringing for weeks
@@ -37,6 +38,30 @@ enum AlertKind {
   sleepAzkar,
   kahf,
   khatma,
+  fasting,
+  suhoor,
+}
+
+/// Umm al-Qura sets Isha two hours after Maghrib in Ramadan, not ninety minutes.
+CalculationParameters parametersOn(
+        CalculationParameters parameters, DateTime day) =>
+    parameters.method == CalculationMethod.ummAlQura &&
+            HijriDay.of(day).isRamadan
+        ? parameters.copyWith(ishaInterval: 120)
+        : parameters;
+
+/// Why fasting on [day] is recommended, or null when it is not.
+String? voluntaryFast(DateTime day, bool arabic) {
+  final hijri = HijriDay.of(day);
+  if (hijri.isRamadan || hijri.fastingForbidden) return null;
+  if (hijri.month == 12 && hijri.day == 9) {
+    return arabic ? 'يوم عرفة' : 'the Day of Arafah';
+  }
+  if (hijri.month == 1 && hijri.day == 10) return arabic ? 'عاشوراء' : 'Ashura';
+  if (hijri.isWhiteDay) return arabic ? 'الأيام البيض' : 'the white days';
+  if (day.weekday == DateTime.monday) return arabic ? 'الاثنين' : 'Monday';
+  if (day.weekday == DateTime.thursday) return arabic ? 'الخميس' : 'Thursday';
+  return null;
 }
 
 class AlertPlace {
@@ -98,7 +123,7 @@ List<PlannedAlert> planAlerts({
         : PrayerTimes(
             coordinates: Coordinates(place.latitude, place.longitude),
             date: at(day, 0, 0),
-            calculationParameters: parameters,
+            calculationParameters: parametersOn(parameters, at(day, 12, 0)),
           );
     if (times != null) {
       if (settings.dailyAdhan) {
@@ -135,6 +160,25 @@ List<PlannedAlert> planAlerts({
         add(AlertKind.duha, duha, t('صلاة الضحى', 'Duha prayer'),
             t('دخل وقت صلاة الضحى', 'The time for Duha has begun'));
       }
+    }
+    if (settings.fasting) {
+      final reason = voluntaryFast(at(day + 1, 12, 0), arabic);
+      if (reason != null) {
+        add(
+            AlertKind.fasting,
+            at(day, 20, 0),
+            t('صيام الغد', 'Fasting tomorrow'),
+            t('غدًا $reason، نيّتك الليلة', 'Tomorrow is $reason'));
+      }
+    }
+    if (settings.suhoor &&
+        times != null &&
+        HijriDay.of(at(day, 12, 0)).isRamadan) {
+      add(
+          AlertKind.suhoor,
+          times.fajr.subtract(const Duration(minutes: 45)),
+          t('وقت السحور', 'Time for suhoor'),
+          t('بقي 45 دقيقة على الفجر', '45 minutes left until Fajr'));
     }
     if (settings.qiyam) {
       add(

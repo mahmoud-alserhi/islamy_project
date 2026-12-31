@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -10,6 +11,7 @@ import 'package:islamy/core/prefs/shared_pref_controller.dart';
 import 'package:islamy/features/localization/presentation/controllers/localize_controller.dart';
 
 import 'core/di/dependency_injection.dart';
+import 'core/hijri/hijri_day.dart';
 import 'core/routes/app_pages.dart';
 import 'core/themes/app_theme.dart';
 import 'core/prayer/prayer_service.dart';
@@ -18,6 +20,7 @@ import 'core/prayer/prayer_log.dart';
 import 'core/analytics/product_analytics.dart';
 import 'features/azkar/data/dhikr_strip.dart';
 import 'features/khatma/khatma_plan.dart';
+import 'features/quran/data/mushaf_bookmarks.dart';
 import 'features/setup/setup_page.dart';
 
 void main() async {
@@ -33,10 +36,16 @@ void main() async {
     prayerLog.load(),
     khatmaPlan.load(),
     dhikrStrip.load(),
+    hijriSettings.load(),
+    mushafBookmarks.load(),
   ]);
   final setupDone = await SetupPage.isDone();
-  // Generate icons class (run this once when you add new icons)
-  // await generateIconsClass();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(
+        const ['Amiri'], await rootBundle.loadString('assets/font/OFL.txt'));
+    yield LicenseEntryWithLineBreaks(const ['Madinah mushaf layout'],
+        await rootBundle.loadString('assets/data/quran/pages/LICENSE'));
+  });
 
   runApp(Islamy(showSetup: !setupDone));
   // After the first frame the app language is known, and alerts are written in it.

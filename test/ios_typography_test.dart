@@ -12,9 +12,9 @@ void main() {
   ]) {
     for (final script in ScriptCategory.values) {
       test('$name ${script.name} text uses natural letter spacing', () {
-        final text = ThemeData.localize(
-                theme, theme.typography.geometryThemeFor(script))
-            .textTheme;
+        final text =
+            ThemeData.localize(theme, theme.typography.geometryThemeFor(script))
+                .textTheme;
         for (final style in [
           text.titleLarge,
           text.titleMedium,

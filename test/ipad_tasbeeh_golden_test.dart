@@ -7,6 +7,8 @@ import 'package:islamy/core/themes/app_theme.dart';
 import 'package:islamy/features/tasbeeh/presentation/pages/tasbeeh_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/latin_font.dart';
+
 void main() {
   testWidgets('tasbeeh remains usable on iPhone with enlarged text',
       (tester) async {
@@ -35,9 +37,7 @@ void main() {
   });
 
   testWidgets('iPad tasbeeh keeps a focused reading width', (tester) async {
-    final avenir = FontLoader('Avenir')
-      ..addFont(rootBundle.load('assets/font/AvenirLTStd-Medium.otf'))
-      ..addFont(rootBundle.load('assets/font/AvenirLTStd-Heavy.otf'));
+    final latin = latinFont();
     final amiri = FontLoader('Amiri')
       ..addFont(rootBundle.load('assets/font/Amiri-Regular.ttf'));
     final cupertino = FontLoader('packages/cupertino_icons/CupertinoIcons')
@@ -45,7 +45,8 @@ void main() {
           .load('packages/cupertino_icons/assets/CupertinoIcons.ttf'));
     final material = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await Future.wait([avenir.load(), amiri.load(), material.load(), cupertino.load()]);
+    await Future.wait(
+        [latin.load(), amiri.load(), material.load(), cupertino.load()]);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(1024, 768);
@@ -57,16 +58,16 @@ void main() {
     await tester.pumpWidget(GetMaterialApp(
       theme: AppTheme.light.copyWith(
         platform: TargetPlatform.iOS,
-        textTheme: AppTheme.light.textTheme.apply(fontFamily: 'Avenir'),
+        textTheme: AppTheme.light.textTheme.apply(fontFamily: 'Roboto'),
         primaryTextTheme:
-            AppTheme.light.primaryTextTheme.apply(fontFamily: 'Avenir'),
+            AppTheme.light.primaryTextTheme.apply(fontFamily: 'Roboto'),
       ),
       home: TasbeehPage(),
     ));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    await expectLater(
-        find.byType(TasbeehPage), matchesGoldenFile('goldens/ipad_tasbeeh.png'));
+    await expectLater(find.byType(TasbeehPage),
+        matchesGoldenFile('goldens/ipad_tasbeeh.png'));
     Get.reset();
     debugDefaultTargetPlatformOverride = null;
   }, tags: 'golden');

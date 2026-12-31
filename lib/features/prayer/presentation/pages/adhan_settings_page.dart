@@ -355,57 +355,73 @@ class _AdhanSettingsPageState extends State<AdhanSettingsPage>
             _t('بعد العصر بنصف ساعة', 'Half an hour after Asr'),
             settings.eveningAzkar,
             settings.setEveningAzkar),
-        _switch(_t('أذكار النوم', 'Sleep azkar'), '22:30', settings.sleepAzkar,
-            settings.setSleepAzkar),
+        _switch(_t('أذكار النوم', 'Sleep azkar'), clockText(22, 30),
+            settings.sleepAzkar, settings.setSleepAzkar),
         _switch(
             _t('سورة الكهف يوم الجمعة', 'Al-Kahf on Fridays'),
-            _t('الجمعة الساعة 10:00', 'Fridays at 10:00'),
+            _t('الجمعة الساعة ${clockText(10, 0)}',
+                'Fridays at ${clockText(10, 0)}'),
             settings.fridayKahf,
             settings.setFridayKahf),
       ]);
 
-  Widget _nightPrayers(PrayerAlertSettings settings) =>
-      SettingsCard(title: _t('النوافل', 'Voluntary prayers'), children: [
-        _switch(
-            _t('صلاة الضحى', 'Duha'),
-            _t('تذكير بعد الشروق بـ25 دقيقة', '25 minutes after sunrise'),
-            settings.duha,
-            settings.setDuha),
-        _switch(
-            _t('قيام الليل', 'Night prayer'),
-            _t('تذكير هادئ في الوقت الذي تختاره', 'A quiet reminder you time'),
-            settings.qiyam,
-            settings.setQiyam),
-        if (settings.qiyam)
-          ListTile(
-            title: Text(_t('موعد قيام الليل', 'Night prayer time')),
-            trailing: Text(
-                '${settings.qiyamHour.toString().padLeft(2, '0')}:${settings.qiyamMinute.toString().padLeft(2, '0')}'),
-            onTap: () async {
-              final time = await showTimePicker(
-                  context: context,
-                  initialTime: TimeOfDay(
-                      hour: settings.qiyamHour, minute: settings.qiyamMinute));
-              if (time == null) return;
-              await settings.setQiyamTime(time.hour, time.minute);
-              await prayerService.alertsChanged();
-            },
-          ),
-        _switch(
-            _t('الأذان الأول للفجر', 'First Fajr adhan'),
-            _t('أذان قبل دخول وقت الفجر', 'An adhan before Fajr begins'),
-            settings.firstFajr,
-            settings.setFirstFajr),
-        if (settings.firstFajr)
-          ChoiceRow<int>(
-            title: _t('قبل الفجر بـ', 'Before Fajr'),
-            values: const [30, 45, 60, 90],
-            selected: settings.firstFajrLeadMinutes,
-            label: (minutes) => _t('$minutes دقيقة', '$minutes min'),
-            onSelected: (minutes) async {
-              await settings.setFirstFajrLead(minutes);
-              await prayerService.alertsChanged();
-            },
-          ),
-      ]);
+  Widget _nightPrayers(PrayerAlertSettings settings) => SettingsCard(
+          title: _t('الصيام والنوافل', 'Fasting and voluntary prayers'),
+          children: [
+            _switch(
+                _t('صيام التطوع', 'Voluntary fasting'),
+                _t('مساء ما قبل الاثنين والخميس والأيام البيض وعرفة وعاشوراء',
+                    'The evening before Mondays, Thursdays, white days, Arafah and Ashura'),
+                settings.fasting,
+                settings.setFasting),
+            _switch(
+                _t('سحور رمضان', 'Ramadan suhoor'),
+                _t('قبل الفجر بـ45 دقيقة في رمضان',
+                    '45 minutes before Fajr in Ramadan'),
+                settings.suhoor,
+                settings.setSuhoor),
+            _switch(
+                _t('صلاة الضحى', 'Duha'),
+                _t('تذكير بعد الشروق بـ25 دقيقة', '25 minutes after sunrise'),
+                settings.duha,
+                settings.setDuha),
+            _switch(
+                _t('قيام الليل', 'Night prayer'),
+                _t('تذكير هادئ في الوقت الذي تختاره',
+                    'A quiet reminder you time'),
+                settings.qiyam,
+                settings.setQiyam),
+            if (settings.qiyam)
+              ListTile(
+                title: Text(_t('موعد قيام الليل', 'Night prayer time')),
+                trailing:
+                    Text(clockText(settings.qiyamHour, settings.qiyamMinute)),
+                onTap: () async {
+                  final time = await showTimePicker(
+                      context: context,
+                      initialTime: TimeOfDay(
+                          hour: settings.qiyamHour,
+                          minute: settings.qiyamMinute));
+                  if (time == null) return;
+                  await settings.setQiyamTime(time.hour, time.minute);
+                  await prayerService.alertsChanged();
+                },
+              ),
+            _switch(
+                _t('الأذان الأول للفجر', 'First Fajr adhan'),
+                _t('أذان قبل دخول وقت الفجر', 'An adhan before Fajr begins'),
+                settings.firstFajr,
+                settings.setFirstFajr),
+            if (settings.firstFajr)
+              ChoiceRow<int>(
+                title: _t('قبل الفجر بـ', 'Before Fajr'),
+                values: const [30, 45, 60, 90],
+                selected: settings.firstFajrLeadMinutes,
+                label: (minutes) => _t('$minutes دقيقة', '$minutes min'),
+                onSelected: (minutes) async {
+                  await settings.setFirstFajrLead(minutes);
+                  await prayerService.alertsChanged();
+                },
+              ),
+          ]);
 }

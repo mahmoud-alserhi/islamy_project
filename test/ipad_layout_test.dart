@@ -13,20 +13,20 @@ import 'package:islamy/core/widgets/readable_content.dart';
 import 'package:islamy/features/home/presentation/controllers/home_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/latin_font.dart';
+
 void main() {
   testWidgets('iPad landscape keeps primary lists readable', (tester) async {
     await (FontLoader('Amiri')
           ..addFont(rootBundle.load('assets/font/Amiri-Regular.ttf')))
         .load();
-    final avenir = FontLoader('Avenir')
-      ..addFont(rootBundle.load('assets/font/AvenirLTStd-Medium.otf'))
-      ..addFont(rootBundle.load('assets/font/AvenirLTStd-Heavy.otf'));
+    final latin = latinFont();
     final cupertino = FontLoader('packages/cupertino_icons/CupertinoIcons')
       ..addFont(rootBundle
           .load('packages/cupertino_icons/assets/CupertinoIcons.ttf'));
     final material = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await Future.wait([avenir.load(), cupertino.load(), material.load()]);
+    await Future.wait([latin.load(), cupertino.load(), material.load()]);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(1024, 768);
@@ -43,9 +43,9 @@ void main() {
       builder: (_, child) => GetMaterialApp(
         theme: AppTheme.light.copyWith(
           platform: TargetPlatform.iOS,
-          textTheme: AppTheme.light.textTheme.apply(fontFamily: 'Avenir'),
+          textTheme: AppTheme.light.textTheme.apply(fontFamily: 'Roboto'),
           primaryTextTheme:
-              AppTheme.light.primaryTextTheme.apply(fontFamily: 'Avenir'),
+              AppTheme.light.primaryTextTheme.apply(fontFamily: 'Roboto'),
         ),
         home: const MainShell(),
       ),

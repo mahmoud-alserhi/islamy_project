@@ -252,7 +252,7 @@ class _KhatmaPageState extends State<KhatmaPage> {
       );
 
   String _time(PrayerAlertSettings settings) =>
-      '${settings.khatmaHour.toString().padLeft(2, '0')}:${settings.khatmaMinute.toString().padLeft(2, '0')}';
+      clockText(settings.khatmaHour, settings.khatmaMinute);
 
   Future<void> _confirmStop(BuildContext context) async {
     final confirmed = await showAdaptiveDialog<bool>(

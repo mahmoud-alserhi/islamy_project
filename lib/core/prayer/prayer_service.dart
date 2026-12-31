@@ -71,7 +71,18 @@ enum PrayerCalculationMethod {
   egyptian,
   northAmerica,
   dubai,
-  karachi;
+  karachi,
+  gulf,
+  kuwait,
+  qatar,
+  jordan,
+  turkiye,
+  morocco,
+  algerian,
+  tunisia,
+  france,
+  singapore,
+  indonesian;
 
   CalculationParameters get parameters => switch (this) {
         muslimWorldLeague => CalculationMethodParameters.muslimWorldLeague(),
@@ -80,7 +91,32 @@ enum PrayerCalculationMethod {
         northAmerica => CalculationMethodParameters.northAmerica(),
         dubai => CalculationMethodParameters.dubai(),
         karachi => CalculationMethodParameters.karachi(),
+        gulf => CalculationMethodParameters.gulfRegion(),
+        kuwait => CalculationMethodParameters.kuwait(),
+        qatar => CalculationMethodParameters.qatar(),
+        jordan => CalculationMethodParameters.jordan(),
+        turkiye => CalculationMethodParameters.turkiye(),
+        morocco => CalculationMethodParameters.morocco(),
+        algerian => CalculationMethodParameters.algerian(),
+        tunisia => CalculationMethodParameters.tunisia(),
+        france => CalculationMethodParameters.france(),
+        singapore => CalculationMethodParameters.singapore(),
+        indonesian => CalculationMethodParameters.indonesian(),
       };
+}
+
+/// How Fajr and Isha are set where twilight lasts through summer nights.
+enum HighLatitude { automatic, middle, seventh, angle }
+
+/// The clock style chosen in the app; the phone's own style until then.
+bool twelveHourClock = false;
+
+String clockText(int hour, int minute) {
+  final minutes = minute.toString().padLeft(2, '0');
+  if (!twelveHourClock) return '${hour.toString().padLeft(2, '0')}:$minutes';
+  final arabic = (Get.locale ?? Get.deviceLocale)?.languageCode == 'ar';
+  final half = hour < 12 ? (arabic ? 'ص' : 'AM') : (arabic ? 'م' : 'PM');
+  return '${hour % 12 == 0 ? 12 : hour % 12}:$minutes $half';
 }
 
 class PrayerEntry {
@@ -135,7 +171,7 @@ class PrayerSchedule {
   String format(DateTime time) {
     final local =
         deviceTimezone ? time.toLocal() : tz.TZDateTime.from(time, timezone);
-    return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    return clockText(local.hour, local.minute);
   }
 }
 
@@ -195,6 +231,64 @@ class PrayerService extends ChangeNotifier with WidgetsBindingObserver {
   PrayerCalculationMethod calculationMethod =
       PrayerCalculationMethod.muslimWorldLeague;
 
+  /// Asr when the shadow is twice the object, as the Hanafi school holds.
+  bool hanafiAsr = false;
+  HighLatitude highLatitude = HighLatitude.automatic;
+  final Map<PrayerSlot, int> _minutes = {};
+
+  /// Minutes added to one prayer to match the local mosque.
+  int minutesFor(PrayerSlot slot) => _minutes[slot] ?? 0;
+  static const minutesLimit = 30;
+
+  CalculationParameters parametersAt(double latitude) =>
+      calculationMethod.parameters.copyWith(
+        madhab: hanafiAsr ? Madhab.hanafi : Madhab.shafi,
+        highLatitudeRule: switch (highLatitude) {
+          HighLatitude.automatic => latitude.abs() > 48
+              ? HighLatitudeRule.seventhOfTheNight
+              : HighLatitudeRule.middleOfTheNight,
+          HighLatitude.middle => HighLatitudeRule.middleOfTheNight,
+          HighLatitude.seventh => HighLatitudeRule.seventhOfTheNight,
+          HighLatitude.angle => HighLatitudeRule.twilightAngle,
+        },
+        adjustments: {
+          Prayer.fajr: minutesFor(PrayerSlot.fajr),
+          Prayer.sunrise: 0,
+          Prayer.dhuhr: minutesFor(PrayerSlot.dhuhr),
+          Prayer.asr: minutesFor(PrayerSlot.asr),
+          Prayer.maghrib: minutesFor(PrayerSlot.maghrib),
+          Prayer.isha: minutesFor(PrayerSlot.isha),
+        },
+      );
+
+  Future<void> setHanafiAsr(bool value) async {
+    hanafiAsr = value;
+    await (await SharedPreferences.getInstance())
+        .setBool('prayer_hanafi_asr', value);
+    await refresh();
+  }
+
+  Future<void> setHighLatitude(HighLatitude value) async {
+    highLatitude = value;
+    await (await SharedPreferences.getInstance())
+        .setString('prayer_high_latitude', value.name);
+    await refresh();
+  }
+
+  Future<void> setMinutes(PrayerSlot slot, int minutes) async {
+    _minutes[slot] = minutes.clamp(-minutesLimit, minutesLimit);
+    await (await SharedPreferences.getInstance())
+        .setInt('prayer_minutes_${slot.name}', _minutes[slot]!);
+    await refresh();
+  }
+
+  Future<void> setTwelveHourClock(bool value) async {
+    twelveHourClock = value;
+    await (await SharedPreferences.getInstance()).setBool('clock_12h', value);
+    notifyListeners();
+    await _updateWidget();
+  }
+
   Future<void> initialize() async {
     if (!_observingLifecycle) {
       WidgetsFlutterBinding.ensureInitialized();
@@ -206,6 +300,16 @@ class PrayerService extends ChangeNotifier with WidgetsBindingObserver {
     calculationMethod = PrayerCalculationMethod.values.firstWhere(
         (method) => method.name == storedMethod,
         orElse: () => PrayerCalculationMethod.muslimWorldLeague);
+    hanafiAsr = prefs.getBool('prayer_hanafi_asr') ?? false;
+    highLatitude = HighLatitude.values.firstWhere(
+        (rule) => rule.name == prefs.getString('prayer_high_latitude'),
+        orElse: () => HighLatitude.automatic);
+    for (final slot in PrayerSlot.values) {
+      _minutes[slot] = (prefs.getInt('prayer_minutes_${slot.name}') ?? 0)
+          .clamp(-minutesLimit, minutesLimit);
+    }
+    twelveHourClock = prefs.getBool('clock_12h') ??
+        !WidgetsBinding.instance.platformDispatcher.alwaysUse24HourFormat;
     final storedCity = prefs.getInt('manual_prayer_city');
     manualCity = storedCity != null &&
             storedCity >= 0 &&
@@ -324,7 +428,7 @@ class PrayerService extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _apply(AlertPlace place, String nameAr, String nameEn) async {
-    final parameters = calculationMethod.parameters;
+    final parameters = parametersAt(place.latitude);
     final now = _now();
     final date = place.deviceTimezone
         ? now.toLocal()
@@ -335,7 +439,7 @@ class PrayerService extends ChangeNotifier with WidgetsBindingObserver {
     PrayerTimes timesOn(DateTime day) => PrayerTimes(
         coordinates: Coordinates(place.latitude, place.longitude),
         date: day,
-        calculationParameters: parameters);
+        calculationParameters: parametersOn(parameters, day));
     final times = timesOn(date);
     this.place = place;
     schedule = PrayerSchedule([
@@ -360,7 +464,7 @@ class PrayerService extends ChangeNotifier with WidgetsBindingObserver {
       await AdhanNotifications.replaceAll(
           planAlerts(
             place: place,
-            parameters: calculationMethod.parameters,
+            parameters: parametersAt(place?.latitude ?? 0),
             settings: prayerAlertSettings,
             arabic: (Get.locale ?? Get.deviceLocale)?.languageCode == 'ar',
             now: DateTime.now(),

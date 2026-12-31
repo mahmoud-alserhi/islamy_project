@@ -13,6 +13,9 @@ import 'package:islamy/features/khatma/khatma_plan.dart';
 import 'package:islamy/core/widgets/app_disclosure_indicator.dart';
 import 'package:islamy/core/analytics/product_analytics.dart';
 
+import '../../data/mushaf_bookmarks.dart';
+import '../../data/verse_search.dart';
+
 class QuranPage extends StatefulWidget {
   const QuranPage({super.key});
   @override
@@ -24,6 +27,7 @@ class _QuranPageState extends State<QuranPage> {
   final Future<SharedPreferences> preferences = SharedPreferences.getInstance();
   String query = '';
   bool _searchTracked = false;
+  Future<VerseIndex>? _verses;
   Future<void> _openReader(int initialPage) async {
     await Get.to(() => MushafReader(initialPage: initialPage));
     if (mounted) setState(() {});
@@ -50,11 +54,13 @@ class _QuranPageState extends State<QuranPage> {
               return const Center(child: CircularProgressIndicator());
             }
             final chapters = snapshot.data!.cast<Map<String, dynamic>>();
+            final wanted = plainArabic(westernDigits(query));
             final filtered = chapters
-                .where((s) => '${s['name']} ${s['transliteration']} ${s['id']}'
-                    .toLowerCase()
-                    .contains(query.toLowerCase()))
+                .where((s) => plainArabic(
+                        '${s['name']} ${s['transliteration']} ${s['id']}')
+                    .contains(wanted))
                 .toList();
+            final goTo = int.tryParse(wanted);
             return ReadableContent(
                 child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
@@ -66,10 +72,17 @@ class _QuranPageState extends State<QuranPage> {
                               .track(ProductEvent.surahSearchUsed);
                           _searchTracked = true;
                         }
-                        setState(() => query = v);
+                        setState(() {
+                          query = v;
+                          if (v.trim().length >= 2) {
+                            _verses ??= VerseIndex.load();
+                          }
+                        });
                       },
                       decoration: InputDecoration(
-                          hintText: ar ? 'ابحث عن سورة' : 'Search surahs',
+                          hintText: ar
+                              ? 'ابحث عن سورة أو آية أو رقم صفحة'
+                              : 'Surah, verse or page number',
                           prefixIcon: Icon(AppIcons.search),
                           contentPadding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 12))),
@@ -97,7 +110,23 @@ class _QuranPageState extends State<QuranPage> {
                                       1);
                                 },
                               ))),
+                  if (query.trim().isEmpty)
+                    AnimatedBuilder(
+                        animation: mushafBookmarks,
+                        builder: (context, _) => _bookmarks(chapters, ar)),
                   const SizedBox(height: 14),
+                  if (goTo != null && goTo >= 1 && goTo <= 604)
+                    Card(
+                      elevation: 0,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: Icon(AppIcons.quran,
+                            color: Theme.of(context).colorScheme.primary),
+                        title: Text(ar ? 'افتح صفحة $goTo' : 'Open page $goTo'),
+                        trailing: const AppDisclosureIndicator(),
+                        onTap: () => _openReader(goTo),
+                      ),
+                    ),
                   ...filtered.map((s) => Card(
                       elevation: 0,
                       margin: const EdgeInsets.only(bottom: 8),
@@ -128,10 +157,124 @@ class _QuranPageState extends State<QuranPage> {
                           _openReader(s['start_page'] as int);
                         },
                       ))),
+                  if (goTo == null && query.trim().length >= 2)
+                    _verseResults(chapters, ar),
                 ]));
           }),
     );
   }
+
+  Widget _bookmarks(List<Map<String, dynamic>> chapters, bool ar) {
+    if (mushafBookmarks.pages.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Card(
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        child: ExpansionTile(
+          shape: const Border(),
+          leading: Icon(AppIcons.bookmarkOutline,
+              color: Theme.of(context).colorScheme.primary),
+          title: Text(ar
+              ? 'العلامات المحفوظة (${mushafBookmarks.pages.length})'
+              : 'Bookmarks (${mushafBookmarks.pages.length})'),
+          children: [
+            for (final page in mushafBookmarks.pages)
+              ListTile(
+                title: Text(_surahAt(chapters, page, ar)),
+                subtitle: Text(ar ? 'صفحة $page' : 'Page $page'),
+                trailing: IconButton(
+                  tooltip: ar ? 'حذف العلامة' : 'Remove bookmark',
+                  icon: Icon(AppIcons.delete),
+                  onPressed: () => mushafBookmarks.toggle(page),
+                ),
+                onTap: () => _openReader(page),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _surahAt(List<Map<String, dynamic>> chapters, int page, bool ar) =>
+      '${chapters.lastWhere((s) => (s['start_page'] as int) <= page)[ar ? 'name' : 'transliteration']}';
+
+  Widget _verseResults(List<Map<String, dynamic>> chapters, bool ar) =>
+      FutureBuilder<VerseIndex>(
+        future: _verses,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(ar
+                    ? 'تعذّر البحث في الآيات. أعد فتح المصحف.'
+                    : 'Verse search failed. Reopen the mushaf.'));
+          }
+          final index = snapshot.data;
+          if (index == null) {
+            return const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()));
+          }
+          final results = index.search(query);
+          final theme = Theme.of(context);
+          return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 12, 6, 8),
+                  child: Text(
+                      results.total == 0
+                          ? (ar
+                              ? 'لا توجد آية بهذا اللفظ'
+                              : 'No verse has these words')
+                          : results.total > results.verses.length
+                              ? (ar
+                                  ? 'الآيات: أول ${results.verses.length} من ${results.total}'
+                                  : 'Verses: first ${results.verses.length} of ${results.total}')
+                              : (ar
+                                  ? 'الآيات: ${results.total}'
+                                  : 'Verses: ${results.total}'),
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700)),
+                ),
+                for (final verse in results.verses)
+                  Card(
+                    elevation: 0,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => _openReader(verse.page),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(verse.text,
+                                  textDirection: TextDirection.rtl,
+                                  style: const TextStyle(
+                                      fontFamily: 'Amiri',
+                                      fontSize: 20,
+                                      height: 1.9)),
+                              if (!ar) ...[
+                                const SizedBox(height: 6),
+                                Text(verse.translation),
+                              ],
+                              const SizedBox(height: 6),
+                              Text(
+                                  ar
+                                      ? '${chapters[verse.surah - 1]['name']}، الآية ${verse.ayah}، صفحة ${verse.page}'
+                                      : '${chapters[verse.surah - 1]['transliteration']} ${verse.surah}:${verse.ayah}, page ${verse.page}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.primary,
+                                      fontWeight: FontWeight.w600)),
+                            ]),
+                      ),
+                    ),
+                  ),
+              ]);
+        },
+      );
 }
 
 class MushafReader extends StatefulWidget {
@@ -214,13 +357,28 @@ class _MushafReaderState extends State<MushafReader> {
             tooltip: ar ? 'التفسير والترجمة' : 'Tafsir and translation',
             icon: Icon(AppIcons.commentary),
             onPressed: () => _showCommentary(context, ar)),
-        Padding(
-            padding: const EdgeInsetsDirectional.only(end: 16),
-            child: Center(
-                child: Text('$page / 604',
-                    style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w600))))
+        AnimatedBuilder(
+            animation: mushafBookmarks,
+            builder: (context, _) {
+              final saved = mushafBookmarks.contains(page);
+              return IconButton(
+                  tooltip: saved
+                      ? (ar ? 'حذف العلامة' : 'Remove bookmark')
+                      : (ar ? 'حفظ علامة هنا' : 'Bookmark this page'),
+                  isSelected: saved,
+                  color: Theme.of(context).colorScheme.primary,
+                  icon: Icon(
+                      saved ? AppIcons.bookmark : AppIcons.bookmarkOutline),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    mushafBookmarks.toggle(page);
+                  });
+            }),
+        Tooltip(
+          message: ar ? 'الانتقال إلى صفحة' : 'Go to page',
+          child: TextButton(
+              onPressed: () => _goToPage(ar), child: Text('$page / 604')),
+        ),
       ]),
       body: Directionality(
         textDirection: TextDirection.rtl,
@@ -269,7 +427,7 @@ class _MushafReaderState extends State<MushafReader> {
         builder: (sheetContext) => SafeArea(
             child: FractionallySizedBox(
                 heightFactor: .82,
-                child: FutureBuilder<List<(String, String, String)>>(
+                child: FutureBuilder<List<(String, String, String, String)>>(
                     future: commentary,
                     builder: (context, snapshot) {
                       if (snapshot.hasError) {
@@ -299,13 +457,32 @@ class _MushafReaderState extends State<MushafReader> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.stretch,
                                           children: [
-                                            Text(item.$1,
-                                                style: TextStyle(
-                                                    color: Theme.of(context)
-                                                        .colorScheme
-                                                        .primary,
-                                                    fontWeight:
-                                                        FontWeight.w700)),
+                                            Row(children: [
+                                              Expanded(
+                                                child: Text(item.$1,
+                                                    style: TextStyle(
+                                                        color: Theme.of(context)
+                                                            .colorScheme
+                                                            .primary,
+                                                        fontWeight:
+                                                            FontWeight.w700)),
+                                              ),
+                                              IconButton(
+                                                  tooltip: ar
+                                                      ? 'نسخ الآية'
+                                                      : 'Copy verse',
+                                                  icon: Icon(AppIcons.copy,
+                                                      size: 20),
+                                                  onPressed: () => _copyVerse(
+                                                      sheetContext, item, ar)),
+                                            ]),
+                                            Text(item.$4,
+                                                textDirection:
+                                                    TextDirection.rtl,
+                                                style: const TextStyle(
+                                                    fontFamily: 'Amiri',
+                                                    fontSize: 22,
+                                                    height: 1.9)),
                                             const SizedBox(height: 8),
                                             if (ar) ...[
                                               Text('التفسير الميسر',
@@ -354,12 +531,60 @@ class _MushafReaderState extends State<MushafReader> {
                     }))));
   }
 
-  Future<List<(String, String, String)>> _commentary(int pageNumber) async {
+  Future<void> _goToPage(bool ar) async {
+    var typed = '';
+    final target = await showDialog<int>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(builder: (dialog, refresh) {
+        final number = int.tryParse(westernDigits(typed.trim()));
+        final valid = number != null && number >= 1 && number <= 604;
+        void go() => Navigator.pop(dialog, number);
+        return AlertDialog(
+          title: Text(ar ? 'الانتقال إلى صفحة' : 'Go to page'),
+          content: TextField(
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+                hintText: ar ? 'من 1 إلى 604' : 'From 1 to 604'),
+            onChanged: (value) => refresh(() => typed = value),
+            onSubmitted: (_) {
+              if (valid) go();
+            },
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialog),
+                child: Text(ar ? 'إلغاء' : 'Cancel')),
+            TextButton(
+                onPressed: valid ? go : null,
+                child: Text(ar ? 'انتقال' : 'Go')),
+          ],
+        );
+      }),
+    );
+    if (target != null && mounted) controller.jumpToPage(target - 1);
+  }
+
+  Future<void> _copyVerse(BuildContext sheet,
+      (String, String, String, String) item, bool ar) async {
+    final navigator = Navigator.of(sheet);
+    final messenger = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(
+        text: ar
+            ? '﴿${item.$4.trim()}﴾ [${item.$1}]'
+            : '${item.$4.trim()}\n${item.$2} (Quran ${item.$1})'));
+    navigator.pop();
+    messenger.showSnackBar(
+        SnackBar(content: Text(ar ? 'نُسخت الآية' : 'Verse copied')));
+  }
+
+  Future<List<(String, String, String, String)>> _commentary(
+      int pageNumber) async {
     final data = await load(pageNumber);
     final verses = data['verses'] as List<dynamic>;
     final commentary = await tafsirIndex;
     final chapters = <int, Map<String, dynamic>>{};
-    final result = <(String, String, String)>[];
+    final result = <(String, String, String, String)>[];
     for (final raw in verses) {
       final verse = raw as Map<String, dynamic>;
       final surah = verse['surah_number'] as int;
@@ -368,9 +593,15 @@ class _MushafReaderState extends State<MushafReader> {
               .loadString('assets/data/quran/chapters/en/$surah.json'))
           as Map<String, dynamic>;
       final translation = ((chapter['verses'] as List<dynamic>)[ayah - 1]
+          as Map<String, dynamic>)['translation'] as String;
+      final text = ((chapter['verses'] as List<dynamic>)[ayah - 1]
           as Map<String, dynamic>)['text'] as String;
-      result
-          .add(('$surah:$ayah', translation, commentary['$surah:$ayah'] ?? ''));
+      result.add((
+        '$surah:$ayah',
+        translation,
+        commentary['$surah:$ayah'] ?? '',
+        text
+      ));
     }
     return result;
   }

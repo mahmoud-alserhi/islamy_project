@@ -20,9 +20,9 @@
   Its full license is bundled at `quran/pages/LICENSE`.
 - The Amiri typeface is from https://github.com/google/fonts/tree/main/ofl/amiri
   and is licensed under the SIL Open Font License 1.1.
-- Compact illustrated mushaf page images are from
-  https://github.com/Miftah-Fentaw/Quran-Images (MIT; see `quran/page_images/LICENSE`).
-  The source credits GovarJabbar/Quran-PNG as the high-resolution origin.
+- Mushaf page images: see `third_party/MUSHAF_IMAGES.md`.
+- `quran/page_starts.json` lists the first verse of each page. It was derived
+  from the page layout files above and covers all 6,236 verses.
 - Adhan recordings: this repository bundles only the short `adhan_cc0` alert
   (Android `res/raw`, iOS `Runner`).
 - Private builds may add a full recording at
